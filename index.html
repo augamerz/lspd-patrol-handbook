@@ -3129,8 +3129,8 @@
       const time = (data.time || "").trim();
       const location = (data.location || "").trim();
       const whenWhere = [date, time, location].filter(Boolean).join(", ");
-      if (num && whenWhere) return `Report ${num} - ${whenWhere}`;
-      if (num) return `Report ${num}`;
+      if (num && whenWhere) return `Report #${num} - ${whenWhere}`;
+      if (num) return `Report #${num}`;
       if (whenWhere) return whenWhere;
       return "Untitled report";
     }
@@ -3227,9 +3227,15 @@
       document.getElementById("saveDialog").hidden = true;
     }
 
-    function saveCurrentReport() {
-      const reportNumber = normalizeReportNumber(document.getElementById("reportNumberInput").value);
+    function saveCurrentReport({ skipPrompt = false } = {}) {
+      const reportNumber = skipPrompt
+        ? normalizeReportNumber(currentReportNumber)
+        : normalizeReportNumber(document.getElementById("reportNumberInput").value);
       if (!reportNumber) {
+        if (skipPrompt) {
+          openSaveDialog();
+          return;
+        }
         showToast("Enter a report number");
         document.getElementById("reportNumberInput").focus();
         return;
@@ -3248,7 +3254,7 @@
       const duplicate = list.find(
         (r) => normalizeReportNumber(r.reportNumber) === reportNumber && r.id !== currentReportId
       );
-      if (duplicate && !confirm(`Report ${reportNumber} is already saved. Save this as well?`)) {
+      if (duplicate && !confirm(`Report #${reportNumber} is already saved. Save this as well?`)) {
         return;
       }
 
@@ -3278,9 +3284,9 @@
 
       currentReportNumber = reportNumber;
       persistSavedReports(list);
-      closeSaveDialog();
+      if (!skipPrompt) closeSaveDialog();
       updateSaveButtonLabel();
-      showToast("Report saved");
+      showToast(skipPrompt ? "Report updated" : "Report saved");
     }
 
     function fillSuspectBlock(block, suspect) {
@@ -3492,7 +3498,13 @@
       }
     });
     document.getElementById("copyBtn").addEventListener("click", copyReport);
-    document.getElementById("saveReportBtn").addEventListener("click", openSaveDialog);
+    document.getElementById("saveReportBtn").addEventListener("click", () => {
+      if (currentReportId && normalizeReportNumber(currentReportNumber)) {
+        saveCurrentReport({ skipPrompt: true });
+        return;
+      }
+      openSaveDialog();
+    });
     document.getElementById("saveDialogCancel").addEventListener("click", closeSaveDialog);
     document.getElementById("saveDialogConfirm").addEventListener("click", saveCurrentReport);
     document.getElementById("reportNumberInput").addEventListener("input", updateSaveDialogPreview);
