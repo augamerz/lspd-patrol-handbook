@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Patrol Toolkit — LSPD &amp; SAHP</title>
+  <title>Incident Reports — LSPD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -1682,6 +1682,148 @@
     .editor-shell .ql-toolbar.ql-snow button.ql-divider.ql-active::before {
       color: var(--accent-bright);
     }
+
+    #pageSaved.active {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .editing-hint {
+      text-align: center;
+      color: var(--accent-bright);
+      font-size: 0.82rem;
+      margin: 0 0 8px;
+      min-height: 1.1em;
+    }
+
+    .saved-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+      padding-bottom: 8px;
+    }
+
+    .saved-empty {
+      text-align: center;
+      color: var(--muted);
+      margin: 36px auto;
+      max-width: 460px;
+    }
+
+    .saved-card {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(21, 28, 40, 0.95);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .saved-card h3 {
+      margin: 0 0 4px;
+      font-size: 1.02rem;
+      letter-spacing: 0.01em;
+      text-transform: none;
+      text-align: left;
+      font-family: var(--font);
+    }
+
+    .saved-meta,
+    .saved-sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .saved-sub { margin-top: 2px; }
+
+    .saved-card-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    @media (max-width: 700px) {
+      .saved-card {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .saved-card-actions { justify-content: flex-start; }
+    }
+
+    .saved-search {
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto 12px;
+    }
+
+    .saved-search input {
+      width: 100%;
+      background: var(--input);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--text);
+      padding: 10px 12px;
+      font: inherit;
+      outline: none;
+    }
+
+    .saved-search input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .save-dialog {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 16, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+
+    .save-dialog[hidden] { display: none; }
+
+    .save-dialog-card {
+      width: min(420px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 18px;
+    }
+
+    .save-dialog-card h2 {
+      margin: 0 0 6px;
+      font-family: var(--display);
+      font-size: 1.35rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .save-dialog-card .hint { margin-bottom: 14px; }
+
+    .save-dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
   </style>
 </head>
 <body>
@@ -1690,1016 +1832,28 @@
       <div class="brand">
         <div class="brand-mark" id="brandMark">Los Santos Police</div>
         <h1>Patrol Toolkit</h1>
-        <p id="brandSub">Handbooks &amp; incident tools</p>
+        <p id="brandSub">Incident reports</p>
       </div>
 
-      <div class="app-switcher">
-        <button type="button" class="nav-menu-btn active" id="handbooksMenuBtn" aria-expanded="true" aria-controls="handbookSwitch">
-          <span>Handbooks</span>
-          <span class="nav-menu-chevron" aria-hidden="true">▾</span>
-        </button>
-        <div class="handbook-switch open" id="handbookSwitch" role="tablist" aria-label="Handbooks">
-          <button type="button" class="handbook-btn active" data-view="lspd" id="tabLspd" role="tab" aria-selected="true">
-            <span class="handbook-btn-label">LSPD</span>
-            <span class="handbook-btn-sub">Patrol</span>
-          </button>
-          <button type="button" class="handbook-btn" data-view="highway" id="tabHighway" role="tab" aria-selected="false">
-            <span class="handbook-btn-label">Highway</span>
-            <span class="handbook-btn-sub">S.A.H.P</span>
-          </button>
-          <button type="button" class="handbook-btn" data-view="swat" id="tabSwat" role="tab" aria-selected="false">
-            <span class="handbook-btn-label">SWAT</span>
-            <span class="handbook-btn-sub">Tactical</span>
-          </button>
-        </div>
-        <button type="button" class="tool-btn" data-view="report" id="tabReport">
-          Incident Report
-        </button>
-      </div>
-
-      <div class="sidebar-panel active" id="sidebarLspd">
-        <div class="search-wrap">
-          <input type="search" id="searchLspd" placeholder="Search LSPD handbook…" autocomplete="off" />
-          <div class="search-meta" id="searchMetaLspd"></div>
-        </div>
-
-        <p class="nav-title">Contents</p>
-        <ul class="nav-list" id="navListLspd">
-          <li><a href="#intro">Introduction</a></li>
-          <li><a href="#bia">BIA &amp; Internal Affairs</a></li>
-          <li><a href="#command-structure">Patrol Command Structure</a></li>
-          <li><a href="#patrol-structure">Patrol Structure</a></li>
-          <li><a href="#use-of-force">Use of Force Policy</a></li>
-          <li><a href="#response-guidelines">Response Guidelines</a></li>
-          <li><a href="#duty-codes">Common Duty Codes</a></li>
-          <li><a href="#callsigns">Understanding Callsigns</a></li>
-          <li><a href="#arresting">Arresting &amp; Cautioning</a></li>
-          <li><a href="#processing-1">Processing Suspects — Part 1</a></li>
-          <li><a href="#processing-2">Processing Suspects — Part 2</a></li>
-          <li><a href="#uniform">Uniform Guidelines</a></li>
-          <li><a href="#vehicle-guidelines">Vehicle Guidelines</a></li>
-          <li><a href="#pursuit">Pursuit Escalation</a></li>
-          <li><a href="#impound">Impound Information</a></li>
-        </ul>
-      </div>
-
-      <div class="sidebar-panel" id="sidebarHighway">
-        <div class="search-wrap">
-          <input type="search" id="searchHighway" placeholder="Search Highway handbook…" autocomplete="off" />
-          <div class="search-meta" id="searchMetaHighway"></div>
-        </div>
-
-        <p class="nav-title">Contents</p>
-        <ul class="nav-list" id="navListHighway">
-          <li><a href="#sahp-intro">Introduction</a></li>
-          <li><a href="#sahp-ranks">Rank Structure</a></li>
-          <li><a href="#sahp-dps">Department of Public Safety</a></li>
-          <li><a href="#sahp-guidelines">Highway Guidelines</a></li>
-          <li><a href="#sahp-uniform">Uniform &amp; Tools</a></li>
-          <li><a href="#sahp-vehicles">Vehicle Guidelines</a></li>
-          <li><a href="#sahp-response">Response Guidelines</a></li>
-          <li><a href="#sahp-pursuit">Pursuit Escalation</a></li>
-          <li><a href="#sahp-force">Use of Force Policy</a></li>
-          <li><a href="#sahp-codes">Common Duty Codes</a></li>
-          <li><a href="#sahp-callsigns">Understanding Callsigns</a></li>
-          <li><a href="#sahp-arresting">Arresting &amp; Cautioning</a></li>
-          <li><a href="#sahp-processing-1">Processing Suspects — Part 1</a></li>
-          <li><a href="#sahp-processing-2">Processing Suspects — Part 2</a></li>
-          <li><a href="#sahp-impound">Impound Information</a></li>
-        </ul>
-      </div>
-
-      <div class="sidebar-panel" id="sidebarSwat">
-        <div class="search-wrap">
-          <input type="search" id="searchSwat" placeholder="Search SWAT handbook…" autocomplete="off" />
-          <div class="search-meta" id="searchMetaSwat"></div>
-        </div>
-
-        <p class="nav-title">Contents</p>
-        <ul class="nav-list" id="navListSwat">
-          <li><a href="#swat-intro">Introduction</a></li>
-          <li><a href="#swat-role">Your Role as SWAT</a></li>
-          <li><a href="#swat-notes">Notes from Command</a></li>
-          <li><a href="#swat-lockboxes">Lockboxes</a></li>
-          <li><a href="#swat-uniform">Uniform Guidelines</a></li>
-          <li><a href="#swat-command">Chain of Command</a></li>
-          <li><a href="#swat-loadout">Loadout</a></li>
-          <li><a href="#swat-response">Response Guidelines</a></li>
-          <li><a href="#swat-high-risk">High-Risk Threats</a></li>
-          <li><a href="#swat-hostage">Hostage Situations</a></li>
-          <li><a href="#swat-vehicles">Vehicle SOP</a></li>
-          <li><a href="#swat-personal-vehicles">Personal Vehicles</a></li>
-          <li><a href="#swat-weaponry">Weaponry &amp; Reminders</a></li>
-          <li><a href="#swat-conduct">Conduct &amp; Discipline</a></li>
-          <li><a href="#swat-activation">Activation vs Patrolling</a></li>
-          <li><a href="#swat-triage">Triage</a></li>
-          <li><a href="#swat-triage-locations">Triage Locations</a></li>
-          <li><a href="#swat-garage">SWAT Garage</a></li>
-        </ul>
-      </div>
-
-      <div class="sidebar-panel" id="sidebarReport">
+      <div class="sidebar-panel active" id="sidebarReport">
         <p class="nav-title">Report tools</p>
         <ul class="nav-list">
           <li><a href="#" id="sideReportLink" class="active">Incident Report</a></li>
+          <li><a href="#" id="sideSavedLink">Saved Reports</a></li>
           <li><a href="#" id="sideFtoLink">FTO Report</a></li>
           <li><a href="#" id="sideSettingsLink">Settings</a></li>
         </ul>
-        <p class="hint" style="margin-top:14px;padding:0 10px;">Officer details in Settings apply to both incident and FTO sign-offs.</p>
+        <p class="hint" style="margin-top:14px;padding:0 10px;">Saved reports stay in this browser. Officer details in Settings apply to sign-offs.</p>
       </div>
     </aside>
 
     <main class="main">
-      <div class="app-view active" id="viewLspd">
-
-      <div class="hero" id="intro" data-search="introduction handbook guide patrol hydrate feedback discord">
-        <h2>L.S.P.D Patrol Handbook</h2>
-        <p class="meta">Version: SU25-V1.67 · Last updated by Chief of Police Haruto Tamioka</p>
-        <p>Your guide to everything patrol. If you feel something is missing, please submit feedback via the Discord.</p>
-      </div>
-
-      <div class="handbook-grid">
-
-      <section id="bia" data-search="bia internal affairs corruption bribery abuse power falsifying evidence unethical misconduct integrity accountability fib complaints">
-        <h3>BIA &amp; Internal Affairs</h3>
-        <div class="callout danger">
-          <strong>Corruption is PROHIBITED!</strong>
-          Corruption violates both LSPD values and Hydrate Roleplay rules. Officers must uphold honesty, fairness, and professionalism. Bribery, abuse of power, falsifying evidence, or any unethical conduct is strictly prohibited.
-        </div>
-        <p><strong>Internal Affairs</strong> investigates misconduct within the police force. Reports can be filed by officers or the public.</p>
-        <p><strong>Bureau of Integrity and Accountability (BIA)</strong> is an external agency that handles complaints of government corruption, including LSPD, EMS, and DoJ. Reports can also be submitted by both staff of departments and civilians.</p>
-        <p>Report any suspected corrupt activities by fellow members of the force to the BIA immediately. A receptionist at the FIB Building (PC: 398) will take your complaints.</p>
-        <p>All reports will be handled with confidentiality and professionalism to ensure that the integrity of our police force is maintained.</p>
-      </section>
-
-      <section id="command-structure" data-search="command structure chief assistant patrol commander captain lieutenant department public safety oversight certifications">
-        <h3>LSPD Patrol Command Structure</h3>
-        <table>
-          <thead>
-            <tr><th>Role</th><th>Responsibility</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Department of Public Safety</td><td>Oversight of all Government Departments</td></tr>
-            <tr><td>Chief &amp; Assistant Chief of Police</td><td>Oversight of Patrol &amp; Certifications</td></tr>
-            <tr><td>Patrol Commander</td><td>Oversight of all Patrol Operations</td></tr>
-            <tr><td>Patrol Captain</td><td>Sub-Division Leader</td></tr>
-            <tr><td>Patrol Lieutenants</td><td>Oversight of all Patrol, with a focus on one of the above sub-divisions</td></tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section id="patrol-structure" data-search="patrol structure ranks cadet solo senior officer sergeant lieutenant command swat smg fto detective hwp bike airwing probation 2up">
-        <h3>LSPD Patrol Structure</h3>
-        <table>
-          <thead>
-            <tr><th>Rank / Role</th><th>Details</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>L.S.P.D Command</td><td>Oversight of all Patrol Officers</td></tr>
-            <tr><td>Patrol Senior Sergeants</td><td>Officers being considered for Command</td></tr>
-            <tr><td>Patrol Sergeants</td><td>Supervisory position. Can call imperative, spikes &amp; pits</td></tr>
-            <tr><td>Patrol Senior Officers</td><td>Eligible for SWAT &amp; SMG Certification</td></tr>
-            <tr><td>Patrol Officers</td><td>Qualified officers, off probation period. Eligible for FTO, DETECTIVE, HWP, BIKE, and AIRWING</td></tr>
-            <tr><td>Cadet &amp; Solo Cadets</td><td>Newer officers in training or probationary period. Cadets are required to be 2up'd when out on patrol</td></tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section id="use-of-force" data-search="use of force lethal less lethal physical non-physical verbal commands taser beanbag baton firearm knife hostage">
-        <h3>Use of Force Policy</h3>
-        <table>
-          <thead>
-            <tr><th>Force Level</th><th>Definition</th><th>Example</th><th>Equipment</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Non-Physical Force</td>
-              <td>Verbal commands to convince or calm a suspect</td>
-              <td>Negotiating with a suspect to release a hostage</td>
-              <td>Calm voice and presence of yourself and other officers</td>
-            </tr>
-            <tr>
-              <td>Physical Force</td>
-              <td>Physical force to detain a suspect without projectile weapons</td>
-              <td>Tackling a suspect to effect an arrest</td>
-              <td>Tackling, Baton</td>
-            </tr>
-            <tr>
-              <td>Less Lethal Force</td>
-              <td>Less than lethal options to detain, without use of a firearm</td>
-              <td>Tasing a suspect to immobilise them to effect an arrest</td>
-              <td>Taser, Beanbag</td>
-            </tr>
-            <tr>
-              <td>Lethal Force</td>
-              <td>Lethal options designed to remove a threat as quickly as possible</td>
-              <td>Shooting an armed offender advancing on police with a knife</td>
-              <td>Firearms</td>
-            </tr>
-          </tbody>
-        </table>
-        <div class="callout">
-          <strong>IF IN DOUBT</strong>
-          Match the force presented with your own response in line with the above.
-        </div>
-      </section>
-
-      <section id="response-guidelines" data-search="response guidelines dispatch store robbery bank pacific drug sales car chopping shots fired swat units maximum">
-        <h3>Response Guidelines</h3>
-        <table>
-          <thead>
-            <tr><th>Dispatch Call</th><th>Max Units</th><th>SWAT Permitted?</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Store Robbery</td><td>4 Units Maximum</td><td>TRUE</td></tr>
-            <tr><td>Bank Robbery</td><td>4 Units Maximum</td><td>TRUE</td></tr>
-            <tr><td>Pacific Bank Robbery</td><td>8 Units Maximum</td><td>TRUE</td></tr>
-            <tr><td>Drug Sales</td><td>2 Units Maximum</td><td>FALSE</td></tr>
-            <tr><td>Car Chopping</td><td>2 Units Maximum</td><td>FALSE</td></tr>
-            <tr><td>Shots Fired</td><td>4 Units Maximum</td><td>FALSE</td></tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section id="duty-codes" data-search="duty codes code 1 2 3 4 6 10-4 10-13 10-14 10-31 10-38 10-50 10-71 10-76 10-80 10-90 10-95 10-99 radio">
-        <h3>Common Duty Codes</h3>
-        <div class="grid-2">
-          <div class="code-card"><strong>Code 1</strong>Routine call — no lights or sirens</div>
-          <div class="code-card"><strong>Code 2</strong>Urgent — lights, no sirens</div>
-          <div class="code-card"><strong>Code 3</strong>Emergency — lights and sirens</div>
-          <div class="code-card"><strong>Code 4</strong>All clear</div>
-          <div class="code-card"><strong>Code 6</strong>Out of vehicle &amp; investigating</div>
-          <div class="code-card"><strong>10-4</strong>Acknowledgement</div>
-          <div class="code-card"><strong>10-13</strong>Officer down</div>
-          <div class="code-card"><strong>10-14</strong>Medic down</div>
-          <div class="code-card"><strong>10-31</strong>Burglary</div>
-          <div class="code-card"><strong>10-38</strong>Traffic stop</div>
-          <div class="code-card"><strong>10-50</strong>Motor vehicle accident</div>
-          <div class="code-card"><strong>10-71</strong>Shots fired</div>
-          <div class="code-card"><strong>10-76</strong>En route</div>
-          <div class="code-card"><strong>10-80</strong>Pursuit in progress</div>
-          <div class="code-card"><strong>10-90</strong>Robbery in progress</div>
-          <div class="code-card"><strong>10-95</strong>Suspect in custody</div>
-          <div class="code-card"><strong>10-99</strong>Wanted person / stolen vehicle</div>
-        </div>
-      </section>
-
-      <section id="callsigns" data-search="callsigns radio identifier rank department lspd bcso swat sahp fib sasp doc ems towing bia cadet officer sergeant lieutenant captain commander chief commissioner">
-        <h3>Understanding Callsigns</h3>
-        <p>Example format: <strong>1-F-407</strong></p>
-        <ul>
-          <li><strong>1</strong> — Represents the rank of the officer</li>
-          <li><strong>F</strong> — Represents which department</li>
-          <li><strong>407</strong> — Officer unique identifier</li>
-        </ul>
-        <p>Officers are only expected to say their unique identifier over radio.</p>
-        <div class="grid-2">
-          <div>
-            <p><strong>LSPD Ranks</strong></p>
-            <table>
-              <tbody>
-                <tr><td>0</td><td>Cadet</td></tr>
-                <tr><td>1</td><td>Solo Cadet</td></tr>
-                <tr><td>2</td><td>Officer</td></tr>
-                <tr><td>3</td><td>Senior Officer</td></tr>
-                <tr><td>4</td><td>Sergeant</td></tr>
-                <tr><td>5</td><td>Senior Sergeant</td></tr>
-                <tr><td>6</td><td>Lieutenant</td></tr>
-                <tr><td>7</td><td>Captain</td></tr>
-                <tr><td>8</td><td>Commander</td></tr>
-                <tr><td>9</td><td>Chief of Police or Assistant Chief</td></tr>
-                <tr><td>X</td><td>Deputy Commissioner</td></tr>
-                <tr><td>Z</td><td>Commissioner</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div>
-            <p><strong>Departments</strong></p>
-            <table>
-              <tbody>
-                <tr><td>L</td><td>LSPD</td></tr>
-                <tr><td>B</td><td>BCSO</td></tr>
-                <tr><td>S</td><td>SWAT</td></tr>
-                <tr><td>H</td><td>SAHP</td></tr>
-                <tr><td>F</td><td>FIB</td></tr>
-                <tr><td>X</td><td>SASP (Staff Department)</td></tr>
-                <tr><td>C</td><td>DOC</td></tr>
-                <tr><td>E</td><td>EMS</td></tr>
-                <tr><td>T</td><td>Towing</td></tr>
-                <tr><td>Z</td><td>BIA</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section id="arresting" data-search="arrest caution miranda rights petrov felony misdemeanor infraction fine jail attorney bench trial guilty">
-        <h3>Arresting &amp; Cautioning Suspects</h3>
-        <blockquote>
-          “You have the right to remain silent. Anything you say can and will be used against you in court. You have the right to an attorney, if one is available. You also have the right to contest any and all charges pressed against you at a bench trial, provided that a Judge is available.”
-          <br /><br />
-          “Do you understand these rights?”
-        </blockquote>
-        <p><strong>Petrov Rights</strong> — Introduced: 14/03/2025</p>
-        <table>
-          <thead>
-            <tr><th>Charge Type</th><th>Description</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Infraction</td><td>On-the-spot fine. Once fined, offender is to be released on the spot.</td></tr>
-            <tr><td>Misdemeanor</td><td>Minor charge. Can be either a fine and/or jail time (charge dependent).</td></tr>
-            <tr><td>Felony</td><td>Major charge. Will always include jail time.</td></tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section id="processing-1" data-search="processing suspects mdt report evidence locker photo felony transport station jail misdemeanor">
-        <h3>Processing Suspects — Part 1</h3>
-        <ul>
-          <li>Charges that result in jail time (many misdemeanors, all felonies): you are required to transport the offender to a police station.</li>
-          <li>Charges that do <strong>not</strong> result in jail time: offenders can be charged on scene and released.</li>
-          <li>If the offender does <strong>not</strong> have a photo in the MDT and <strong>is</strong> being charged with a felony, organize taking one at the station prior to sentencing. This is mandatory.</li>
-        </ul>
-        <p>Open the <strong>Reports</strong> tab. Click <strong>New Report</strong>, then write a brief write-up of what happened (recommended for felonies). Select all involved officers and link any evidence lockers or photos taken.</p>
-        <p>This report will be saved for future reference, and officers can go back and look at evidence collected.</p>
-      </section>
-
-      <section id="processing-2" data-search="processing criminal charges edit charges process criminal guilty mdt jail prison boat helicopter transport">
-        <h3>Processing Suspects — Part 2</h3>
-        <ul>
-          <li>Charges that result in jail time (many misdemeanors, all felonies): transport the offender to a police station.</li>
-          <li>Charges that do not result in jail time: charge on scene and release.</li>
-        </ul>
-        <ol>
-          <li>In the <strong>Reports</strong> tab of the MDT, select <strong>+ Add Criminals</strong> and choose the individual you wish to charge.</li>
-          <li>Select charges using <strong>Edit Charges</strong>.</li>
-          <li>Once all charges are set, sentence per sentencing guidelines (fine &amp; jail criminal if the charge requires jail time).</li>
-          <li>Select <strong>Process Criminal</strong> and pleaded guilty only if they admitted guilt.</li>
-        </ol>
-        <p>When jailing an offender, they are teleported straight to prison. If you wish to transport by boat or helicopter, this is also an option and encouraged.</p>
-      </section>
-
-      <section id="uniform" data-search="uniform guidelines patches vest rank insignia sleeve mask hat glasses patrol">
-        <h3>Uniform Guidelines</h3>
-        <ul>
-          <li>Optional arm patches</li>
-          <li>Optional vest application; if wearing one, use the black variant</li>
-          <li>You can wear the shirt either long sleeved or short sleeved</li>
-          <li>Rank insignia must be worn (rank on sleeve)</li>
-          <li>No over-the-top hats or glasses. Wear something appropriate.</li>
-          <li>No masks when deployed as Patrol</li>
-        </ul>
-        <p><em>Refer to the handbook slideshow for rank insignia and patrol uniform example images.</em></p>
-      </section>
-
-      <section id="vehicle-guidelines" data-search="vehicle guidelines modifications tires rims tint lights body kit black white pearlescent swat hwp patrol liveries">
-        <h3>Vehicle Guidelines</h3>
-        <p><strong>Modifications &amp; Restrictions</strong></p>
-        <ul>
-          <li>Stock tires and rims are required</li>
-          <li>No tire smoke is permitted</li>
-          <li>Officers may adjust emergency light sets and body kits</li>
-          <li>Window tint: approved levels are Light or Medium only. Dark tint is not permitted unless the vehicle is UM approved</li>
-        </ul>
-        <p><strong>Permitted Theme</strong></p>
-        <ul>
-          <li>Primary: Black</li>
-          <li>Secondary: White</li>
-        </ul>
-        <p><strong>FAQs</strong></p>
-        <ul>
-          <li><strong>Can I use pearlescent colors?</strong> No — no certifications allow pearlescent within LSPD.</li>
-          <li><strong>Can I use a fully blacked out vehicle?</strong> No — please adhere to the Permitted Theme.</li>
-          <li><strong>I'm SWAT &amp; HWP certified — can I use those vehicles on patrol?</strong> No — you may only use Patrol liveries while on LSPD Patrol.</li>
-        </ul>
-      </section>
-
-      <section id="pursuit" data-search="pursuit escalation 10-80 imperative pits spike strips tires vehicle swap sergeant lieutenant death ramming">
-        <h3>Pursuit Escalation Guidelines</h3>
-        <table>
-          <thead>
-            <tr><th>Stage</th><th>What becomes available</th><th>Authorization</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Regular Pursuit (10-80)</td><td>4 units attached</td><td>—</td></tr>
-            <tr><td>First vehicle swap</td><td>Pursuit can now be deemed imperative</td><td>Sergeant+</td></tr>
-            <tr><td>Second vehicle swap</td><td>Pursuit can now have pits / spike strips approval</td><td>Sergeant+</td></tr>
-            <tr><td>Third vehicle swap</td><td>Pursuit can now have shots at tires approval</td><td>Lieutenant+</td></tr>
-          </tbody>
-        </table>
-        <p>Pits on interfering vehicles may be authorized if the vehicles are death ramming. If the ramming worsens further, command may authorize shots at vehicle.</p>
-      </section>
-
-      <section id="impound" data-search="impound misdemeanor felony infraction violent felony lockup fine hours evading charges">
-        <h3>Impound Information</h3>
-        <p>LSPD officers are authorized to impound vehicles when an offense has been committed that warrants charges. The type of impound corresponds to the classification of the charge — for example, evading results in a misdemeanor impound.</p>
-        <p>A <strong>Violent Felony</strong> impound may only be issued if the offense involved violence, such as shooting at an officer.</p>
-        <table>
-          <thead>
-            <tr><th>Classification</th><th>Time in Lockup</th><th>Max Fine</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Infraction</td><td>N/A</td><td>MAX $2K</td></tr>
-            <tr><td>Misdemeanor</td><td>12 hours</td><td>MAX $5K</td></tr>
-            <tr><td>Felony</td><td>24 hours</td><td>MAX $10K</td></tr>
-            <tr><td>Violent Felony</td><td>72 hours</td><td>MAX $50K</td></tr>
-          </tbody>
-        </table>
-      </section>
-
-      </div>
-
-      <div class="no-results" id="noResultsLspd">No sections match your search.</div>
-    
-      </div>
-
-      <div class="app-view" id="viewHighway">
-
-      <div class="hero" id="sahp-intro" data-search="introduction sahp highway handbook guide hydrate tee tee">
-        <h2>S.A.H.P Patrol Handbook</h2>
-        <p class="meta">Version: 3.1 · Last updated by Chief of Highway Tee Tee</p>
-        <p>Your guide to Highway. Highway ON TOP!</p>
-      </div>
-
-      <div class="handbook-grid">
-
-      <section id="sahp-ranks" data-search="rank structure chief assistant lieutenant sergeant corporal senior trooper junior probationary">
-        <h3>S.A.H.P Rank Structure</h3>
-        <table>
-          <thead>
-            <tr><th>Rank</th><th>Details</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Chief</td><td>Oversight of Highway operations</td></tr>
-            <tr><td>Assistant Chief</td><td>Senior Command, 2IC</td></tr>
-            <tr><td>Lieutenant</td><td>Command, oversight of all Patrol Operations</td></tr>
-            <tr><td>Sergeant</td><td>Officers being considered for command</td></tr>
-            <tr><td>Corporal</td><td>Can approve PIT maneuvers</td></tr>
-            <tr><td>Senior Trooper</td><td>Can approve imperative pursuit and apply for Interceptor</td></tr>
-            <tr><td>Trooper</td><td>Able to apply for SMG cert</td></tr>
-            <tr><td>Junior Trooper</td><td>Keep doing what you are doing</td></tr>
-            <tr><td>Probationary Trooper</td><td>Stay in your lane and you’ll make it to Junior</td></tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section id="sahp-dps" data-search="dps department public safety corruption bribery abuse power falsifying evidence bia fib complaints">
-        <h3>Department of Public Safety (DPS)</h3>
-        <div class="callout danger">
-          <strong>Corruption is PROHIBITED!</strong>
-          Corruption violates both LSPD values and Hydrate Roleplay rules. Officers must uphold honesty, fairness, and professionalism. Bribery, abuse of power, falsifying evidence, or any unethical conduct is strictly prohibited.
-        </div>
-        <p><strong>DPS</strong> investigates misconduct within the police force. Reports can be filed by officers or the public.</p>
-        <p>The <strong>Department of Public Safety (DPS)</strong> is an external agency that handles complaints of government corruption, including LSPD, EMS, and DoJ. Reports can also be submitted by both staff of departments and civilians.</p>
-        <p>Report any suspected corrupt activities by fellow members of the force to the BIA immediately. A receptionist at the FIB Building (PC: 398) will take your complaints.</p>
-        <p>All reports will be handled with confidentiality and professionalism to ensure that the integrity of our police force is maintained.</p>
-      </section>
-
-      <section id="sahp-guidelines" data-search="highway guidelines interceptor responsibilities traffic stops speeding rbt pits imperative command">
-        <h3>Highway Guidelines</h3>
-        <p><strong>Main responsibilities</strong> — On Highway patrol, our primary responsibility is attending crime scenes where a pursuit is likely (e.g. bank robbery). Secondary responsibilities include traffic stops, speeding infringements, random breath tests, and defective vehicles.</p>
-        <p>As Highway we lead by example with driving standards, pursuit comms, spacing (enforcing pursuit spacing when necessary), and making appropriate split-second decisions under pressure.</p>
-        <div class="callout">
-          <strong>Authority</strong>
-          Highway Corporals and above who are fully aware of the situation can call pursuits imperative. Highway Sergeants and above who are fully aware of the situation can approve PITs. Judgement and common sense must be applied to every situation. Command always have overruling authority. Failure to comply will result in disciplinary action.
-        </div>
-        <p><strong>Interceptor</strong></p>
-        <ul>
-          <li>Interceptors can <strong>only</strong> be taken out by interceptor-certified officers. You must be Senior Trooper+ to apply for Interceptor Cert. Every officer Lieutenant and below must pass a strict interceptor test.</li>
-          <li>Only <strong>1 interceptor unit</strong> can be deployed for every <strong>2 Highway units</strong> on duty, with a maximum of <strong>2 interceptors</strong> at any given time.</li>
-          <li>Use common sense and judgement if an interceptor is necessary. If it is likely to be OP, fall back from primary, or run parallels or blocks.</li>
-          <li>Interceptor operators are expected to have the highest driving etiquette in the force.</li>
-          <li>If your interceptor becomes non-recoverable, you cannot take another out until tsunami.</li>
-        </ul>
-        <div class="callout danger">
-          <strong>Disciplinary</strong>
-          Failure to adhere to the above will result in disciplinary action.
-        </div>
-      </section>
-
-      <section id="sahp-uniform" data-search="uniform vest shirt rank insignia hats glasses masks lockbox barriers spikes cones">
-        <h3>Uniform Guidelines &amp; Tools</h3>
-        <ul>
-          <li>Optional vest application; if wearing one please use the black variant</li>
-          <li>You can wear the shirt either long sleeved or short sleeved</li>
-          <li>Rank insignia must be worn (rank on sleeve or collar)</li>
-          <li>No over-the-top hats or glasses — wear something appropriate</li>
-          <li>No masks when deployed as Patrol</li>
-        </ul>
-        <p><strong>Lockbox necessities</strong> — all officers should keep these items in their lockboxes:</p>
-        <ul>
-          <li>Barriers</li>
-          <li>Spikes</li>
-          <li>Cones</li>
-        </ul>
-      </section>
-
-      <section id="sahp-vehicles" data-search="vehicle guidelines modifications tire smoke lights tint white pearlescent swat hwp livery">
-        <h3>Vehicle Guidelines</h3>
-        <p><strong>Modifications &amp; restrictions</strong></p>
-        <ul>
-          <li>No tire smoke is permitted</li>
-          <li>Officers may adjust emergency light sets and body kits</li>
-          <li>Window tint: approved levels are Light or Medium only</li>
-        </ul>
-        <p><strong>Permitted theme</strong> — Primary: White · Secondary: White</p>
-        <p><strong>FAQs</strong></p>
-        <ul>
-          <li><strong>Q:</strong> Can I use pearlescent colors?<br /><strong>A:</strong> Unless it is white pearlescent, no you cannot.</li>
-          <li><strong>Q:</strong> Can I use a fully blacked out vehicle?<br /><strong>A:</strong> Is black white? No it is not.</li>
-          <li><strong>Q:</strong> I’m SWAT &amp; HWP certified — can I use those vehicles on patrol?<br /><strong>A:</strong> No. You may only use Highway liveries while out on S.A.H.P patrol.</li>
-        </ul>
-      </section>
-
-      <section id="sahp-response" data-search="response guidelines dispatch store bank pacific drug chopping shots swat units">
-        <h3>Response Guidelines</h3>
-        <table>
-          <thead>
-            <tr><th>Dispatch Call</th><th>Max Units</th><th>SWAT Permitted?</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Store Robbery</td><td>4 Units Maximum</td><td>TRUE</td></tr>
-            <tr><td>Bank Robbery</td><td>4 Units Maximum</td><td>TRUE</td></tr>
-            <tr><td>Pacific Bank Robbery</td><td>8 Units Maximum</td><td>TRUE</td></tr>
-            <tr><td>Drug Sales</td><td>2 Units Maximum</td><td>FALSE</td></tr>
-            <tr><td>Car Chopping</td><td>2 Units Maximum</td><td>FALSE</td></tr>
-            <tr><td>Shots Fired</td><td>4 Units Maximum</td><td>FALSE</td></tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section id="sahp-pursuit" data-search="pursuit escalation 10-80 vehicle swap imperative pits spikes shots tires sergeant lieutenant corporal">
-        <h3>Pursuit Escalation Guidelines</h3>
-        <table>
-          <thead>
-            <tr><th>Stage</th><th>Authorization</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><strong>Regular Pursuit (10-80)</strong> — 4 units attached</td><td>—</td></tr>
-            <tr><td><strong>First Vehicle Swap</strong> — Pursuit can now be deemed imperative</td><td>Sergeant+ or S.A.H.P Senior Trooper</td></tr>
-            <tr><td><strong>Second Vehicle Swap</strong> — Pits / spike strips approval</td><td>Sergeant+ or S.A.H.P Senior Trooper</td></tr>
-            <tr><td><strong>Third Vehicle Swap</strong> — Shots at tires approval</td><td>Lieutenant+ or S.A.H.P Corporal</td></tr>
-          </tbody>
-        </table>
-        <p>Pits on interfering vehicles may be authorized if the vehicles are death ramming. If the ramming worsens further, command may authorize shots at vehicle.</p>
-      </section>
-
-      <section id="sahp-force" data-search="use of force lethal less lethal physical non-physical verbal taser beanbag baton firearm">
-        <h3>Use of Force Policy</h3>
-        <table>
-          <thead>
-            <tr><th>Force Level</th><th>Definition</th><th>Example</th><th>Equipment</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Non-Physical Force</td>
-              <td>Verbal commands to convince or calm a suspect</td>
-              <td>Negotiating with a suspect to release a hostage</td>
-              <td>Calm voice and presence of yourself and other officers</td>
-            </tr>
-            <tr>
-              <td>Physical Force</td>
-              <td>Physical force to detain a suspect without projectile weapons</td>
-              <td>Tackling a suspect to effect an arrest</td>
-              <td>Tackling, Baton</td>
-            </tr>
-            <tr>
-              <td>Less Lethal Force</td>
-              <td>Less than lethal options to detain, without use of a firearm</td>
-              <td>Tasing a suspect to immobilise them to effect an arrest</td>
-              <td>Taser, Beanbag</td>
-            </tr>
-            <tr>
-              <td>Lethal Force</td>
-              <td>Lethal options designed to remove a threat as quickly as possible</td>
-              <td>Shooting an armed offender advancing on police with a knife</td>
-              <td>Firearms</td>
-            </tr>
-          </tbody>
-        </table>
-        <div class="callout">
-          <strong>IF IN DOUBT</strong>
-          Match the force presented with your own response in line with the above.
-        </div>
-      </section>
-
-      <section id="sahp-codes" data-search="duty codes code 1 2 3 4 6 10-4 10-13 10-14 10-31 10-38 10-50 10-71 10-76 10-80 10-90 10-95 10-99">
-        <h3>Common Duty Codes</h3>
-        <div class="grid-2">
-          <div class="code-card"><strong>Code 1</strong>Routine call — no lights or sirens</div>
-          <div class="code-card"><strong>Code 2</strong>Urgent — lights, no sirens</div>
-          <div class="code-card"><strong>Code 3</strong>Emergency — lights and sirens</div>
-          <div class="code-card"><strong>Code 4</strong>All clear</div>
-          <div class="code-card"><strong>Code 6</strong>Out of vehicle &amp; investigating</div>
-          <div class="code-card"><strong>10-4</strong>Acknowledgement</div>
-          <div class="code-card"><strong>10-13</strong>Officer down</div>
-          <div class="code-card"><strong>10-14</strong>Medic down</div>
-          <div class="code-card"><strong>10-31</strong>Burglary</div>
-          <div class="code-card"><strong>10-38</strong>Traffic stop</div>
-          <div class="code-card"><strong>10-50</strong>Motor vehicle accident</div>
-          <div class="code-card"><strong>10-71</strong>Shots fired</div>
-          <div class="code-card"><strong>10-76</strong>En route</div>
-          <div class="code-card"><strong>10-80</strong>Pursuit in progress</div>
-          <div class="code-card"><strong>10-90</strong>Robbery in progress</div>
-          <div class="code-card"><strong>10-95</strong>Suspect in custody</div>
-          <div class="code-card"><strong>10-99</strong>Wanted person / stolen vehicle</div>
-        </div>
-      </section>
-
-      <section id="sahp-callsigns" data-search="callsigns rank department sahp probationary junior trooper corporal sergeant lieutenant deputy chief">
-        <h3>Understanding Callsigns</h3>
-        <p>Example format: <strong>1-H-407</strong></p>
-        <ul>
-          <li><strong>1</strong> — Represents the rank of the officer</li>
-          <li><strong>H</strong> — Represents which department</li>
-          <li><strong>407</strong> — Officer unique identifier</li>
-        </ul>
-        <p>Officers are only expected to say their unique identifier over radio.</p>
-        <div class="grid-2">
-          <div>
-            <p><strong>S.A.H.P Ranks</strong></p>
-            <table>
-              <tbody>
-                <tr><td>0</td><td>Probationary Trooper</td></tr>
-                <tr><td>1</td><td>Junior Trooper</td></tr>
-                <tr><td>2</td><td>Trooper</td></tr>
-                <tr><td>3</td><td>Senior Trooper</td></tr>
-                <tr><td>4</td><td>Corporal</td></tr>
-                <tr><td>5</td><td>Sergeant</td></tr>
-                <tr><td>6</td><td>Lieutenant</td></tr>
-                <tr><td>7</td><td>Deputy Chief</td></tr>
-                <tr><td>8</td><td>Chief</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div>
-            <p><strong>Departments</strong></p>
-            <table>
-              <tbody>
-                <tr><td>L</td><td>LSPD</td></tr>
-                <tr><td>B</td><td>BCSO</td></tr>
-                <tr><td>S</td><td>SWAT</td></tr>
-                <tr><td>H</td><td>SAHP</td></tr>
-                <tr><td>F</td><td>FIB</td></tr>
-                <tr><td>X</td><td>SASP (Staff Department)</td></tr>
-                <tr><td>C</td><td>DOC</td></tr>
-                <tr><td>E</td><td>EMS</td></tr>
-                <tr><td>T</td><td>Towing</td></tr>
-                <tr><td>Z</td><td>BIA</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section id="sahp-arresting" data-search="arrest caution miranda petrov felony misdemeanor infraction fine jail attorney bench trial">
-        <h3>Arresting &amp; Cautioning Suspects</h3>
-        <blockquote>
-          “You have the right to remain silent. Anything you say can and will be used against you in court. You have the right to an attorney, if one is available. You also have the right to contest any and all charges pressed against you at a bench trial, provided that a Judge is available.”
-        </blockquote>
-        <p><strong>“Do you understand these rights?”</strong></p>
-        <p><strong>Petrov Rights</strong></p>
-        <table>
-          <thead>
-            <tr><th>Classification</th><th>Details</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Infraction</td><td>On the spot fine. Once fined, offender is to be released on the spot.</td></tr>
-            <tr><td>Misdemeanor</td><td>Minor charge. Can be either a fine and/or jail time (charge dependent).</td></tr>
-            <tr><td>Felony</td><td>Major charge. Will always include jail time.</td></tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section id="sahp-processing-1" data-search="processing jail transport station photo mdt report evidence lockers">
-        <h3>Processing Suspects — Part 1</h3>
-        <ul>
-          <li>Charges that result in jail time (many misdemeanors, all felonies): transport the offender to a police station.</li>
-          <li>Charges that do not result in jail time: offenders can be charged on scene and released.</li>
-          <li>If the offender does not have a photo in the MDT and is being charged with a felony, organize taking one at the station prior to sentencing. This is mandatory.</li>
-          <li>Open the Reports tab → New Report. Write a brief write-up of what happened (recommended for felonies), select all involved officers, and link any evidence lockers or photos taken.</li>
-        </ul>
-        <p>This report will be saved for future reference, and officers can go back and look at evidence collected.</p>
-      </section>
-
-      <section id="sahp-processing-2" data-search="processing add criminals edit charges process criminal guilty prison boat helicopter">
-        <h3>Processing Suspects — Part 2</h3>
-        <ul>
-          <li>In the Reports tab of the MDT, select <strong>+ Add Criminals</strong> and select the individual you wish to charge.</li>
-          <li>Select charges using <strong>Edit Charges</strong>. Once all charges are set, sentence per sentencing guidelines (fine &amp; jail criminal if the charge requires jail time).</li>
-          <li>Once completed, select <strong>Process Criminal</strong> and pleaded guilty only if they admitted guilt.</li>
-          <li>When jailing an offender, they are teleported straight to prison. Transport by boat or helicopter is also an option and encouraged.</li>
-        </ul>
-      </section>
-
-      <section id="sahp-impound" data-search="impound misdemeanor felony infraction violent felony lockup fine hours evading">
-        <h3>Impound Information</h3>
-        <p>S.A.H.P officers are authorized to impound vehicles when an offense has been committed that warrants charges. The type of impound corresponds to the classification of the charge — for example, evading results in a misdemeanor impound.</p>
-        <p>A <strong>Violent Felony</strong> impound may only be issued if the offense involved violence, such as shooting at an officer.</p>
-        <table>
-          <thead>
-            <tr><th>Classification</th><th>Time in Lockup</th><th>Max Fine</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Infraction</td><td>N/A</td><td>MAX $2K</td></tr>
-            <tr><td>Misdemeanor</td><td>12 hours</td><td>MAX $5K</td></tr>
-            <tr><td>Felony</td><td>24 hours</td><td>MAX $10K</td></tr>
-            <tr><td>Violent Felony</td><td>72 hours</td><td>MAX $50K</td></tr>
-          </tbody>
-        </table>
-      </section>
-
-      </div>
-
-      <div class="no-results" id="noResultsHighway">No sections match your search.</div>
-
-      </div>
-
-      <div class="app-view" id="viewSwat">
-
-      <div class="hero" id="swat-intro" data-search="introduction swat handbook hydrate elite high-risk welcome">
-        <h2>S.W.A.T Handbook</h2>
-        <p class="meta">Hydrate Roleplay · Welcome to SWAT</p>
-        <p>Congratulations on joining SWAT. As members of this elite unit, your primary mission is to address high-risk and dangerous incidents — actively patrolling the city and responding to critical events such as shots fired, hostage situations, and other scenarios that exceed general patrol capabilities.</p>
-      </div>
-
-      <div class="handbook-grid">
-
-      <section id="swat-role" data-search="your role aggressors rooftops mobile operators team leader scene command vehicle occupancy weapon presentation use of force riot shield">
-        <h3>Your Role as SWAT</h3>
-        <p>SWAT will be the aggressors during any scene and are well aware of their role. When attaching to a scene you should be on surrounding rooftops, staying mobile, and if possible an operator with the suspect(s) at all times.</p>
-        <ul>
-          <li><strong>Rooftop operators</strong> constantly relay information to the Team Leader / Scene Command so everyone is aware of surroundings.</li>
-          <li><strong>Mobile operators</strong> scout vantage points and look for possible flanks on enemy combatants.</li>
-        </ul>
-        <ul>
-          <li><strong>Vehicle occupancy</strong> — Maximum of three officers per patrol vehicle unless explicit approval for higher capacity is granted, or the vehicle is designed for more.</li>
-          <li><strong>Weapon presentation</strong> — Only present your two-handed weapon when absolutely necessary. Avoid displaying it casually.</li>
-          <li><strong>Use of force (class matching)</strong> — Match the level of force appropriately. Do not deploy a rifle against armed offenders with only a semi-automatic pistol.</li>
-          <li><strong>Professional conduct</strong> — Always use common sense and maintain professional behaviour.</li>
-          <li><strong>Accountability</strong> — Be prepared to justify all decisions if questioned by Command, Internal Affairs (IA &amp; BIA), or the Department of Justice (DOJ).</li>
-          <li><strong>Riot shield</strong> — Carry only during a breach or an operation, not for everyday carry.</li>
-        </ul>
-      </section>
-
-      <section id="swat-notes" data-search="notes from command authority feared public display tough firm team leaders">
-        <h3>Notes from Command</h3>
-        <div class="callout danger">
-          <strong>Do not payfarm</strong>
-          SWAT members are hand-picked to lead, command, and enforce. You are the authority on scene and are expected to act fast, hard, and without apology.
-        </div>
-        <p>Stand your ground and shut down anyone who steps out of line. Be tough, be firm, and make sure the public knows who’s in charge. No exceptions.</p>
-        <p>When SWAT shows up, take control with a tough, no-nonsense attitude. Team Leaders give orders, not requests, and expect immediate compliance. Members are approachable but maintain authority and expect quick action from the public. Handle non-compliance swiftly.</p>
-      </section>
-
-      <section id="swat-lockboxes" data-search="lockboxes weapons tactical gear deployment ratio all hands on deck">
-        <h3>SWAT Lockboxes</h3>
-        <p>SWAT members can store their weapons and tactical gear in the provided lockboxes. When accessing these items, officers must adhere to the standard deployment ratio.</p>
-        <p>This ensures balanced gameplay and prevents unfair advantages, unless the department is facing an <strong>“all hands on deck”</strong> situation.</p>
-      </section>
-
-      <section id="swat-uniform" data-search="uniform helmet hat mask shirt vest pants boots deputy commander approval">
-        <h3>SWAT Uniform Guidelines</h3>
-        <ul>
-          <li>Helmet / Hat — optional</li>
-          <li>Mask — optional</li>
-          <li>Shirt + Vest — required</li>
-          <li>Pants — required</li>
-          <li>Boots — required</li>
-        </ul>
-        <div class="callout">
-          <strong>No variations</strong>
-          No variations to the SWAT uniform are permitted without prior approval from the Deputy Commander and/or Commander.
-        </div>
-      </section>
-
-      <section id="swat-command" data-search="chain of command commander deputy team leader captain lieutenant sergeant senior operator recruit kay reginald kyle franklin eugene cow alex creed">
-        <h3>SWAT Chain of Command</h3>
-        <table>
-          <thead>
-            <tr><th>Rank</th><th>Current</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Commander</td><td>Kay Reginald</td></tr>
-            <tr><td>Deputy Commander</td><td>Kyle Franklin</td></tr>
-            <tr><td>Team Leader</td><td>Eugene Cow · Alex Creed</td></tr>
-            <tr><td>Captain</td><td>—</td></tr>
-            <tr><td>Lieutenant</td><td>—</td></tr>
-            <tr><td>Sergeant</td><td>—</td></tr>
-            <tr><td>Senior Operator</td><td>—</td></tr>
-            <tr><td>Operator</td><td>—</td></tr>
-            <tr><td>Recruit (Trial)</td><td>—</td></tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section id="swat-loadout" class="span-all" data-search="loadout pistol shotgun shield nightstick rifle beanbag smg weapon accessories pd x45 police">
-        <h3>SWAT Loadout</h3>
-        <div class="loadout-gallery">
-          <figure class="loadout-card">
-            <img src="assets/swat-loadout/x45-pistol.png" alt="x45 Pistol — 420 g — $20,000" loading="lazy" />
-          </figure>
-          <figure class="loadout-card">
-            <img src="assets/swat-loadout/pd-smg.png" alt="PD SMG — 3.50 kg — $250,000" loading="lazy" />
-          </figure>
-          <figure class="loadout-card">
-            <img src="assets/swat-loadout/pd-shotgun.png" alt="PD Shotgun — 1.20 kg — $500,000" loading="lazy" />
-          </figure>
-          <figure class="loadout-card">
-            <img src="assets/swat-loadout/pd-rifle.png" alt="PD Rifle — 3.50 kg — $500,000" loading="lazy" />
-          </figure>
-          <figure class="loadout-card">
-            <img src="assets/swat-loadout/beanbag-shotgun.png" alt="Beanbag Shotgun — 1.40 kg — $250,000" loading="lazy" />
-          </figure>
-          <figure class="loadout-card">
-            <img src="assets/swat-loadout/police-shield.png" alt="Police Shield — 800 g — $500" loading="lazy" />
-          </figure>
-          <figure class="loadout-card">
-            <img src="assets/swat-loadout/nightstick.png" alt="Nightstick — 210 g — $100" loading="lazy" />
-          </figure>
-        </div>
-        <p>You may accessorise your weapons as you wish.</p>
-      </section>
-
-      <section id="swat-response" data-search="response guidelines units division store robbery dispatch panic shots fired bank truck car boosting house robbery class b">
-        <h3>Response Guidelines</h3>
-        <p>SWAT is allowed a maximum of <strong>4 units per patrolling division</strong>, unless SWAT Command approval is given.</p>
-        <table>
-          <thead>
-            <tr><th>Call / Situation</th><th>SWAT Allowed?</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Store robbery (dispatch)</td><td>No *</td></tr>
-            <tr><td>Suspicious activity (non-dispatch)</td><td>No *</td></tr>
-            <tr><td>Car boosting</td><td>No *</td></tr>
-            <tr><td>House robbery</td><td>No *</td></tr>
-            <tr><td>Panic buttons / officer downs</td><td>Yes *</td></tr>
-            <tr><td>Shots fired</td><td>Yes *</td></tr>
-            <tr><td>Bank truck alarms</td><td>Yes *</td></tr>
-            <tr><td>Bank alarms</td><td>Yes *</td></tr>
-          </tbody>
-        </table>
-        <p class="hint">* Additional SWAT should activate/respond only if Class B (SMG, Shotgun, AR) weaponry is confirmed.</p>
-      </section>
-
-      <section id="swat-high-risk" data-search="high-risk threats interior holds raids warrants organised crime bank heists drug lab warehouse officer safety extraction hostage">
-        <h3>High-Risk Threats</h3>
-        <p><strong>Armed suspects inside buildings or compounds</strong> — Interior holds; execution of raids/search warrants on known organised groups.</p>
-        <p><strong>Organised &amp; coordinated crime</strong> — Criminal groups engaging in bank robberies, major heists, or mass shootouts; drug lab raids; warehouse operations.</p>
-        <p><strong>Officer safety &amp; public risk</strong> — Responding officers outnumbered, outgunned, or trapped; threats or coordinated attacks on government/police property; extraction of police from active hostile/ambush zones or hostage recoveries.</p>
-      </section>
-
-      <section id="swat-hostage" data-search="hostage situations police station ems officer lethal non-lethal negotiations sops mdt">
-        <h3>Hostage Situations</h3>
-        <p>A hostage situation involves individual(s) being held captive against their will. There are three general types:</p>
-        <ul>
-          <li><strong>Police station vicinity</strong> — Where an officer is held at or around a station: lethal force is authorised and recommended (not instantly — use discretion and follow scene command).</li>
-          <li><strong>EMS hostage</strong> — Lethal force is authorised and recommended (not instantly — use discretion and follow scene command).</li>
-          <li><strong>Police officer hostage</strong> — Non-lethal force is preferred. Use common sense, relay critical information to scene command, support negotiations, initiate pursuits, or be ready with lethal/non-lethal options to regain control.</li>
-        </ul>
-        <p>Full SOPs are found in the SOPs section of the MDT.</p>
-      </section>
-
-      <section id="swat-vehicles" data-search="vehicle sop seats livery white decal stock tyres rims emergency lights command decal">
-        <h3>Vehicle SOP</h3>
-        <ul>
-          <li>All SWAT vehicles must have a minimum of <strong>4 seats</strong>.</li>
-          <li>All SWAT vehicles must use the permitted SWAT livery.</li>
-          <li>The white SWAT decal is also required.</li>
-          <li>Stock tyres and stock rims only.</li>
-          <li>Vehicle must have approved emergency lights fitted at all times.</li>
-        </ul>
-        <p class="hint">* SWAT Command may use the COMMAND decal.</p>
-        <p>Full SOPs are found in the SOPs section of the MDT.</p>
-      </section>
-
-      <section id="swat-personal-vehicles" data-search="personal vehicle modifications tint performance nightkids light bars neon underglow custom wheels vanity">
-        <h3>Personal Vehicle Guidelines</h3>
-        <p><strong>Modifications allowed</strong></p>
-        <ul>
-          <li>Window tint (legal max allowed for SWAT)</li>
-          <li>Performance / engine upgrades (you may max your car at NightKids)</li>
-          <li>Light bars</li>
-        </ul>
-        <p><strong>Modifications not allowed</strong></p>
-        <ul>
-          <li>Neon kits</li>
-          <li>Underglow</li>
-          <li>Custom wheels</li>
-          <li>Non-tactical vanity cosmetics</li>
-        </ul>
-      </section>
-
-      <section id="swat-weaponry" data-search="weaponry key reminders activated all hands on deck code 4 uniform division">
-        <h3>SWAT Weaponry — Key Reminders</h3>
-        <div class="callout">
-          <strong>Activation only</strong>
-          Only use your SWAT weaponry when you’re officially activated as a SWAT unit.
-        </div>
-        <p>If an “all hands on deck” situation arises while you’re on general patrol, you must change into your SWAT uniform and use your judgment for that single scene. Once the situation is Code 4, return to your previous division.</p>
-      </section>
-
-      <section id="swat-conduct" data-search="operational procedures disciplinary actions professionalism privilege handbook orders">
-        <h3>Operational Procedures &amp; Discipline</h3>
-        <p>Being a police officer on Hydrate is a privilege, and serving in the elite SWAT division is an even greater one. You will be held to an exceptionally high standard of professionalism.</p>
-        <div class="callout danger">
-          <strong>Disciplinary actions</strong>
-          Violations of any policies/rules in this handbook or a failure to follow orders will result in disciplinary action.
-        </div>
-      </section>
-
-      <section id="swat-activation" data-search="activation patrolling job role swat vehicles uniform weapons">
-        <h3>SWAT Activation vs Patrolling</h3>
-        <p><strong>SWAT Patrol</strong></p>
-        <ul>
-          <li>You must be on the SWAT job role.</li>
-          <li>Primary responsibility: remain mobile, respond quickly, and be one of the first operators on scene for any situation requiring SWAT.</li>
-          <li>While on patrol, you are required to be in approved SWAT vehicles at all times.</li>
-        </ul>
-        <p><strong>SWAT Activation</strong></p>
-        <ul>
-          <li>You are <strong>not</strong> required to be on the SWAT job role.</li>
-          <li>If a situation escalates and SWAT is called, you may pull your SWAT-issued weapons immediately.</li>
-          <li>At the first safe and available opportunity, switch into full SWAT uniform.</li>
-          <li>You may use your current vehicle — no need to change to your SWAT car.</li>
-        </ul>
-      </section>
-
-      <section id="swat-triage" data-search="triage location defensive medical shootout reinforcements high ground">
-        <h3>Triage</h3>
-        <p>A triage location is a designated, defensive location where people can safely receive more advanced medical attention after a high-profile shootout. They prevent a continuous cycle of violence where reinforcements arrive and open fire trying to rescue fellow criminals.</p>
-        <p><strong>Why location is everything</strong></p>
-        <ul>
-          <li><strong>Minimising threat</strong> — Choose a spot with minimal rooftops, or rooftops that can be held by police, so the opposing side cannot easily gain high ground.</li>
-          <li><strong>Controlling the environment</strong> — A good location funnels the enemy into predictable lines of fire and allows superior cover for police and EMS.</li>
-        </ul>
-      </section>
-
-      <section id="swat-triage-locations" data-search="triage locations mega mall bahama mamas ls customs sandy airport up n atom postcode officers barriers">
-        <h3>Triage Locations</h3>
-        <table>
-          <thead>
-            <tr><th>Location</th><th>PC</th><th>Min / Rec. Officers</th><th>Notes</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Mega Mall</td>
-              <td>121</td>
-              <td>8 / 12+</td>
-              <td>Open car park; 3 entry/exit points; multiple rooftops; barriers for vehicle entry; ~30s convoy to MRPD</td>
-            </tr>
-            <tr>
-              <td>Bahama Mamas</td>
-              <td>627</td>
-              <td>8 / 12+</td>
-              <td>Rooftops only via internal ladders; no taller surrounding rooftops; 3 entry/exit points; barriers OK</td>
-            </tr>
-            <tr>
-              <td>LS Customs</td>
-              <td>529</td>
-              <td>8 / 12+</td>
-              <td>Rooftops above N/S exits; 2 entry/exit points; can fall back into interior; barriers OK</td>
-            </tr>
-            <tr>
-              <td>Sandy Airport</td>
-              <td>1020</td>
-              <td>7 / 10+</td>
-              <td>High fences (cannot jump); 2 entry/exit points; hangar interior fallback with multiple doors; barriers OK</td>
-            </tr>
-            <tr>
-              <td>Up n Atom</td>
-              <td>625</td>
-              <td>6 / 8+</td>
-              <td>Multiple rooftops to hold; 1 entry/exit point; barriers OK</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section id="swat-garage" data-search="swat garage brute reserved vehicles">
-        <h3>SWAT Garage</h3>
-        <table>
-          <thead>
-            <tr><th>Vehicle</th><th>Notes</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Brute *</td><td>Reserved for designated circumstances only</td></tr>
-          </tbody>
-        </table>
-        <p class="hint">Vehicles marked with an asterisk (*) are reserved for designated circumstances only.</p>
-      </section>
-
-      </div>
-
-      <div class="no-results" id="noResultsSwat">No sections match your search.</div>
-
-      </div>
-
-      <div class="app-view" id="viewReport">
+      <div class="app-view active" id="viewReport">
 
     <!-- REPORT PAGE -->
     <div class="page active" id="pageReport">
       <h1>Incident Report</h1>
+      <p class="editing-hint" id="editingHint"></p>
 
       <div class="miranda-box">
         <details>
@@ -2716,7 +1870,8 @@
         </div>
         <span class="spacer"></span>
         <button type="button" class="btn-ghost" id="clearBtn">Clear form</button>
-        <button type="button" class="btn-primary" id="copyBtn">Copy report</button>
+        <button type="button" class="btn-ghost" id="copyBtn">Copy report</button>
+        <button type="button" class="btn-primary" id="saveReportBtn">Save report</button>
       </div>
 
       <div class="report-layout" id="simpleReport">
@@ -2878,6 +2033,25 @@
       </div>
     </div>
 
+    <!-- SAVED REPORTS PAGE -->
+    <div class="page" id="pageSaved">
+      <h1 class="page-title">Saved Reports</h1>
+      <p class="page-hint">Stored in this browser. Open a report to load it back into the form.</p>
+
+      <div class="toolbar">
+        <button type="button" class="btn-primary" id="newReportBtn">New report</button>
+        <span class="spacer"></span>
+        <span class="hint" id="savedCount"></span>
+      </div>
+
+      <div class="saved-search">
+        <input type="search" id="savedSearch" placeholder="Search by report number, location, or involved party" autocomplete="off" />
+      </div>
+
+      <p class="saved-empty" id="savedEmpty" hidden>No saved reports yet. Fill in an incident report and choose Save report.</p>
+      <div class="saved-list" id="savedList"></div>
+    </div>
+
     <!-- SETTINGS PAGE -->
     <div class="page" id="pageSettings">
       <h1 class="page-title">Settings</h1>
@@ -2943,246 +2117,31 @@
 
   <div class="toast" id="toast" role="status">Copied to clipboard</div>
 
+  <div class="save-dialog" id="saveDialog" hidden>
+    <div class="save-dialog-card" role="dialog" aria-modal="true" aria-labelledby="saveDialogTitle">
+      <h2 id="saveDialogTitle">Save report</h2>
+      <p class="hint">This report will be listed as Report # - Date, Time and Location.</p>
+      <div class="field" style="margin-bottom: 0;">
+        <label for="reportNumberInput">Report number</label>
+        <input type="text" id="reportNumberInput" placeholder="e.g. 1042" autocomplete="off" />
+      </div>
+      <p class="hint" id="saveDialogPreview"></p>
+      <div class="save-dialog-actions">
+        <button type="button" class="btn-ghost" id="saveDialogCancel">Cancel</button>
+        <button type="button" class="btn-primary" id="saveDialogConfirm">Save</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
   <script>
-    // ---- App view switching ----
-    const tabLspd = document.getElementById("tabLspd");
-    const tabHighway = document.getElementById("tabHighway");
-    const tabSwat = document.getElementById("tabSwat");
-    const tabReport = document.getElementById("tabReport");
-    const handbooksMenuBtn = document.getElementById("handbooksMenuBtn");
-    const handbookSwitch = document.getElementById("handbookSwitch");
-    const viewLspd = document.getElementById("viewLspd");
-    const viewHighway = document.getElementById("viewHighway");
-    const viewSwat = document.getElementById("viewSwat");
-    const viewReport = document.getElementById("viewReport");
-    const sidebarLspd = document.getElementById("sidebarLspd");
-    const sidebarHighway = document.getElementById("sidebarHighway");
-    const sidebarSwat = document.getElementById("sidebarSwat");
-    const sidebarReport = document.getElementById("sidebarReport");
-    const brandMark = document.getElementById("brandMark");
-
-    let lastHandbook = "lspd";
-    let lastReportTool = "report";
-
-    function setHandbooksOpen(open) {
-      handbookSwitch.classList.toggle("open", open);
-      handbooksMenuBtn.setAttribute("aria-expanded", String(open));
-    }
-
-    function showAppView(name) {
-      const isLspd = name === "lspd";
-      const isHighway = name === "highway";
-      const isSwat = name === "swat";
-      const isReport = name === "report";
-      const isHandbook = isLspd || isHighway || isSwat;
-
-      if (isHandbook) lastHandbook = name;
-
-      tabLspd.classList.toggle("active", isLspd);
-      tabHighway.classList.toggle("active", isHighway);
-      tabSwat.classList.toggle("active", isSwat);
-      tabReport.classList.toggle("active", isReport);
-      handbooksMenuBtn.classList.toggle("active", isHandbook);
-
-      tabLspd.setAttribute("aria-selected", String(isLspd));
-      tabHighway.setAttribute("aria-selected", String(isHighway));
-      tabSwat.setAttribute("aria-selected", String(isSwat));
-
-      setHandbooksOpen(isHandbook);
-
-      viewLspd.classList.toggle("active", isLspd);
-      viewHighway.classList.toggle("active", isHighway);
-      viewSwat.classList.toggle("active", isSwat);
-      viewReport.classList.toggle("active", isReport);
-
-      sidebarLspd.classList.toggle("active", isLspd);
-      sidebarHighway.classList.toggle("active", isHighway);
-      sidebarSwat.classList.toggle("active", isSwat);
-      sidebarReport.classList.toggle("active", isReport);
-
-      document.body.classList.toggle("theme-highway", isHighway);
-      document.body.classList.toggle("theme-swat", isSwat);
-
-      if (isHighway) {
-        brandMark.textContent = "San Andreas Highway Patrol";
-      } else if (isSwat) {
-        brandMark.textContent = "Special Weapons and Tactics";
-      } else if (isLspd) {
-        brandMark.textContent = "Los Santos Police";
-      } else {
-        brandMark.textContent = "Patrol Toolkit";
-      }
-
-      if (isReport) {
-        const tool = lastReportTool === "fto" ? "fto" : "report";
-        document.getElementById("sideReportLink").classList.toggle("active", tool === "report");
-        document.getElementById("sideFtoLink").classList.toggle("active", tool === "fto");
-        document.getElementById("sideSettingsLink").classList.remove("active");
-        showPage(tool);
-      }
-    }
-
-    handbooksMenuBtn.addEventListener("click", () => {
-      const expanded = handbooksMenuBtn.getAttribute("aria-expanded") === "true";
-      if (expanded && tabReport.classList.contains("active")) {
-        // Already open while on report — jump back to last handbook
-        showAppView(lastHandbook);
-        return;
-      }
-      if (!expanded) {
-        setHandbooksOpen(true);
-        if (tabReport.classList.contains("active")) {
-          showAppView(lastHandbook);
-        }
-        return;
-      }
-      // Toggle closed only when already on a handbook
-      setHandbooksOpen(false);
-    });
-
-    tabLspd.addEventListener("click", () => showAppView("lspd"));
-    tabHighway.addEventListener("click", () => showAppView("highway"));
-    tabSwat.addEventListener("click", () => showAppView("swat"));
-    tabReport.addEventListener("click", () => showAppView("report"));
-
-    document.getElementById("navListLspd").addEventListener("click", (e) => {
-      if (e.target.closest("a")) showAppView("lspd");
-    });
-    document.getElementById("navListHighway").addEventListener("click", (e) => {
-      if (e.target.closest("a")) showAppView("highway");
-    });
-    document.getElementById("navListSwat").addEventListener("click", (e) => {
-      if (e.target.closest("a")) showAppView("swat");
-    });
-
-    // ---- Handbook search (per handbook) ----
-
-    function clearMarks(node) {
-      node.querySelectorAll("mark").forEach((mark) => {
-        const parent = mark.parentNode;
-        parent.replaceChild(document.createTextNode(mark.textContent), mark);
-        parent.normalize();
-      });
-    }
-
-    function highlightText(node, query) {
-      if (!query) return;
-      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-      const textNodes = [];
-      while (walker.nextNode()) textNodes.push(walker.currentNode);
-
-      const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const regex = new RegExp(`(${escaped})`, "gi");
-
-      for (const textNode of textNodes) {
-        const text = textNode.nodeValue;
-        if (!regex.test(text)) continue;
-        regex.lastIndex = 0;
-        const frag = document.createDocumentFragment();
-        let last = 0;
-        text.replace(regex, (match, _g, offset) => {
-          if (offset > last) frag.appendChild(document.createTextNode(text.slice(last, offset)));
-          const mark = document.createElement("mark");
-          mark.textContent = match;
-          frag.appendChild(mark);
-          last = offset + match.length;
-          return match;
-        });
-        if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
-        textNode.parentNode.replaceChild(frag, textNode);
-      }
-    }
-
-    function setupHandbookSearch({ viewId, searchId, metaId, navId, noResultsId }) {
-      const view = document.getElementById(viewId);
-      const searchInput = document.getElementById(searchId);
-      const searchMeta = document.getElementById(metaId);
-      const noResults = document.getElementById(noResultsId);
-      const sections = [...view.querySelectorAll("section, .hero")];
-      const navLinks = [...document.querySelectorAll(`#${navId} a`)];
-
-      function runSearch() {
-        const query = searchInput.value.trim().toLowerCase();
-        let visible = 0;
-
-        sections.forEach((section) => {
-          clearMarks(section);
-          const haystack = (
-            (section.dataset.search || "") +
-            " " +
-            section.textContent
-          ).toLowerCase();
-          const match = !query || haystack.includes(query);
-          section.classList.toggle("hidden", !match);
-          if (match) {
-            visible++;
-            if (query) highlightText(section, query);
-          }
-        });
-
-        navLinks.forEach((link) => {
-          const id = link.getAttribute("href").slice(1);
-          const target = document.getElementById(id);
-          const match = target && !target.classList.contains("hidden");
-          link.classList.toggle("hidden", !match);
-        });
-
-        noResults.classList.toggle("show", query && visible === 0);
-        searchMeta.textContent = query
-          ? visible === 0
-            ? "No matches"
-            : `${visible} section${visible === 1 ? "" : "s"} found`
-          : "";
-      }
-
-      searchInput.addEventListener("input", runSearch);
-
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
-            if (!view.classList.contains("active")) return;
-            const id = entry.target.id;
-            navLinks.forEach((link) => {
-              link.classList.toggle("active", link.getAttribute("href") === `#${id}`);
-            });
-          });
-        },
-        { rootMargin: "-20% 0px -70% 0px", threshold: 0 }
-      );
-
-      sections.forEach((section) => observer.observe(section));
-    }
-
-    setupHandbookSearch({
-      viewId: "viewLspd",
-      searchId: "searchLspd",
-      metaId: "searchMetaLspd",
-      navId: "navListLspd",
-      noResultsId: "noResultsLspd",
-    });
-
-    setupHandbookSearch({
-      viewId: "viewHighway",
-      searchId: "searchHighway",
-      metaId: "searchMetaHighway",
-      navId: "navListHighway",
-      noResultsId: "noResultsHighway",
-    });
-
-    setupHandbookSearch({
-      viewId: "viewSwat",
-      searchId: "searchSwat",
-      metaId: "searchMetaSwat",
-      navId: "navListSwat",
-      noResultsId: "noResultsSwat",
-    });
-  
-
     // ---- Incident report ----
 
     const STORAGE_KEY = "incidentReportSettings";
+    const REPORTS_KEY = "savedIncidentReports";
+    let lastReportTool = "report";
+    let currentReportId = null;
+    let currentReportNumber = "";
 
     const dateEl = document.getElementById("date");
     const timeEl = document.getElementById("time");
@@ -3202,6 +2161,7 @@
     const pageReport = document.getElementById("pageReport");
     const pageSettings = document.getElementById("pageSettings");
     const pageFto = document.getElementById("pageFto");
+    const pageSaved = document.getElementById("pageSaved");
 
     const BlockEmbed = Quill.import("blots/block/embed");
 
@@ -3521,6 +2481,7 @@
       pageReport.classList.toggle("active", name === "report");
       pageSettings.classList.toggle("active", name === "settings");
       pageFto.classList.toggle("active", name === "fto");
+      pageSaved.classList.toggle("active", name === "saved");
       if (name === "report" || name === "fto") lastReportTool = name;
       if (name === "settings") {
         applyOfficerName();
@@ -3531,6 +2492,7 @@
         applyFtoSignoff();
         applyFtoReportStyle(loadFtoSettings().reportStyle, { syncFromSimple: false });
       }
+      if (name === "saved") renderSavedReports();
     }
 
     function showToast(msg) {
@@ -4108,8 +3070,7 @@
       }
     }
 
-    function clearForm() {
-      if (!confirm("Clear the whole form?")) return;
+    function resetIncidentForm() {
       locationEl.value = "";
       suspectsList.innerHTML = "";
       suspectTabs.innerHTML = "";
@@ -4125,11 +3086,380 @@
       editingId = null;
       dateEl.value = "";
       timeEl.value = "";
+      currentReportId = null;
+      currentReportNumber = "";
       applyOfficerName();
       renderEvidence();
+      updateSaveButtonLabel();
       if (pageReport.classList.contains("report-style-advanced")) {
         loadAdvancedFromSimple({ force: true });
       }
+    }
+
+    function clearForm() {
+      if (!confirm("Clear the whole form?")) return;
+      resetIncidentForm();
+    }
+
+    function loadSavedReports() {
+      try {
+        const raw = localStorage.getItem(REPORTS_KEY);
+        const data = raw ? JSON.parse(raw) : [];
+        return Array.isArray(data) ? data : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function persistSavedReports(list) {
+      localStorage.setItem(REPORTS_KEY, JSON.stringify(list));
+    }
+
+    function normalizeReportNumber(value) {
+      return String(value || "")
+        .trim()
+        .replace(/^report\s*#?\s*/i, "")
+        .replace(/^#\s*/, "")
+        .trim();
+    }
+
+    function reportTitle(data) {
+      const num = normalizeReportNumber(data.reportNumber);
+      const date = (data.date || "").trim();
+      const time = (data.time || "").trim();
+      const location = (data.location || "").trim();
+      const whenWhere = [date, time, location].filter(Boolean).join(", ");
+      if (num && whenWhere) return `Report ${num} - ${whenWhere}`;
+      if (num) return `Report ${num}`;
+      if (whenWhere) return whenWhere;
+      return "Untitled report";
+    }
+
+    function savedReportMatches(record, query) {
+      if (!query) return true;
+      const parties = (record.suspects || []).map((s) => s.name || "").join(" ");
+      const haystack = [record.reportNumber, record.location, parties]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(query);
+    }
+
+    function formatSavedStamp(iso) {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "";
+      return `${formatDate(d)} ${formatTime(d)}`;
+    }
+
+    function snapshotIncident() {
+      return {
+        date: dateEl.value.trim(),
+        time: timeEl.value.trim(),
+        location: locationEl.value.trim(),
+        vehicle: vehicleEl.value,
+        evidence: evidence.map((item) => ({ text: item.text })),
+        suspects: getSuspectsData(),
+        reportDelta: quill.getContents(),
+        advancedDelta: advancedQuill.getContents(),
+        reportStyle: pageReport.classList.contains("report-style-advanced") ? "advanced" : "simple",
+        advancedTouched,
+      };
+    }
+
+    function hasReportContent(snap) {
+      const narrative = deltaToPlain(snap.reportDelta || {});
+      const advanced = deltaToPlain(snap.advancedDelta || {});
+      return !!(
+        snap.location ||
+        (snap.vehicle || "").trim() ||
+        (snap.evidence || []).length ||
+        (snap.suspects || []).some(hasSuspectContent) ||
+        narrative ||
+        advanced
+      );
+    }
+
+    function updateSaveButtonLabel() {
+      const btn = document.getElementById("saveReportBtn");
+      const hint = document.getElementById("editingHint");
+      if (!btn || !hint) return;
+      if (currentReportId) {
+        const rec = loadSavedReports().find((r) => r.id === currentReportId);
+        btn.textContent = "Update report";
+        hint.textContent = rec ? `Editing saved report · ${reportTitle(rec)}` : "Editing saved report";
+      } else {
+        btn.textContent = "Save report";
+        hint.textContent = "";
+      }
+    }
+
+    function updateSaveDialogPreview() {
+      const preview = document.getElementById("saveDialogPreview");
+      const number = normalizeReportNumber(document.getElementById("reportNumberInput").value);
+      preview.textContent = reportTitle({
+        reportNumber: number,
+        date: dateEl.value.trim(),
+        time: timeEl.value.trim(),
+        location: locationEl.value.trim(),
+      });
+    }
+
+    function openSaveDialog() {
+      fillDate();
+      if (!timeEl.value.trim()) fillTime();
+      const snap = snapshotIncident();
+      if (!hasReportContent(snap)) {
+        showToast("Nothing to save yet");
+        return;
+      }
+
+      const dialog = document.getElementById("saveDialog");
+      const input = document.getElementById("reportNumberInput");
+      document.getElementById("saveDialogTitle").textContent = currentReportId ? "Update report" : "Save report";
+      document.getElementById("saveDialogConfirm").textContent = currentReportId ? "Update" : "Save";
+      input.value = currentReportNumber || "";
+      dialog.hidden = false;
+      updateSaveDialogPreview();
+      input.focus();
+      input.select();
+    }
+
+    function closeSaveDialog() {
+      document.getElementById("saveDialog").hidden = true;
+    }
+
+    function saveCurrentReport() {
+      const reportNumber = normalizeReportNumber(document.getElementById("reportNumberInput").value);
+      if (!reportNumber) {
+        showToast("Enter a report number");
+        document.getElementById("reportNumberInput").focus();
+        return;
+      }
+
+      fillDate();
+      if (!timeEl.value.trim()) fillTime();
+      const snap = snapshotIncident();
+      if (!hasReportContent(snap)) {
+        showToast("Nothing to save yet");
+        closeSaveDialog();
+        return;
+      }
+
+      const list = loadSavedReports();
+      const duplicate = list.find(
+        (r) => normalizeReportNumber(r.reportNumber) === reportNumber && r.id !== currentReportId
+      );
+      if (duplicate && !confirm(`Report ${reportNumber} is already saved. Save this as well?`)) {
+        return;
+      }
+
+      const now = new Date().toISOString();
+      if (currentReportId) {
+        const idx = list.findIndex((r) => r.id === currentReportId);
+        const existing = idx >= 0 ? list[idx] : null;
+        const record = {
+          id: currentReportId,
+          createdAt: existing?.createdAt || now,
+          updatedAt: now,
+          reportNumber,
+          ...snap,
+        };
+        if (idx >= 0) list[idx] = record;
+        else list.unshift(record);
+      } else {
+        currentReportId = `r_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+        list.unshift({
+          id: currentReportId,
+          createdAt: now,
+          updatedAt: now,
+          reportNumber,
+          ...snap,
+        });
+      }
+
+      currentReportNumber = reportNumber;
+      persistSavedReports(list);
+      closeSaveDialog();
+      updateSaveButtonLabel();
+      showToast("Report saved");
+    }
+
+    function fillSuspectBlock(block, suspect) {
+      block.querySelector(".suspect-name").value = suspect.name || "";
+      block.querySelector(".suspect-involvement").value = suspect.involvement || "";
+      block.querySelector(".suspect-details").value = suspect.details || "";
+      block.querySelector(".suspect-processing").value = suspect.processing || "";
+      block.querySelector(".suspect-action").value = suspect.action || "";
+      const charges = block.querySelector(".charges-list");
+      const partyEvidence = block.querySelector(".party-evidence-list");
+      (suspect.charges || []).forEach((text) => appendBulletItem(charges, text, { charge: true }));
+      (suspect.evidence || []).forEach((text) => appendBulletItem(partyEvidence, text));
+    }
+
+    function openSavedReport(id) {
+      const record = loadSavedReports().find((r) => r.id === id);
+      if (!record) {
+        showToast("Report not found");
+        renderSavedReports();
+        return;
+      }
+
+      resetIncidentForm();
+      currentReportId = record.id;
+      currentReportNumber = normalizeReportNumber(record.reportNumber);
+      dateEl.value = record.date || "";
+      timeEl.value = record.time || "";
+      locationEl.value = record.location || "";
+      vehicleEl.value = record.vehicle || "";
+      evidence = (record.evidence || []).map((item) => ({
+        id: nextId++,
+        text: typeof item === "string" ? item : item.text || "",
+      }));
+      editingId = null;
+      renderEvidence();
+
+      (record.suspects || []).forEach((suspect) => {
+        const block = createSuspectBlock(nextSuspectId++);
+        suspectsList.appendChild(block);
+        fillSuspectBlock(block, suspect);
+      });
+      const blocks = getSuspectBlocks();
+      if (blocks.length) selectSuspect(blocks[0].dataset.id);
+      else refreshSuspectTabs();
+
+      if (record.reportDelta) quill.setContents(record.reportDelta);
+      else quill.setText("");
+      if (record.advancedDelta) advancedQuill.setContents(record.advancedDelta);
+      else advancedQuill.setText("");
+      advancedTouched = !!record.advancedTouched;
+      applyReportStyle(record.reportStyle || "simple", { syncFromSimple: false });
+      updateSaveButtonLabel();
+      showPage("report");
+      showToast("Report opened");
+    }
+
+    function deleteSavedReport(id) {
+      const record = loadSavedReports().find((r) => r.id === id);
+      const label = record ? reportTitle(record) : "this report";
+      if (!confirm(`Delete “${label}”?`)) return;
+      persistSavedReports(loadSavedReports().filter((r) => r.id !== id));
+      if (currentReportId === id) {
+        currentReportId = null;
+        updateSaveButtonLabel();
+      }
+      renderSavedReports();
+      showToast("Report deleted");
+    }
+
+    function snapshotPlain(snap) {
+      const lines = ["INCIDENT REPORT", ""];
+      const meta = [];
+      if (snap.date) meta.push(`DATE: ${snap.date}`);
+      if (snap.time) meta.push(`TIME: ${snap.time}`);
+      if (snap.location) meta.push(`LOCATION: ${snap.location}`);
+      if (meta.length) lines.push(...meta, "");
+
+      const suspects = (snap.suspects || []).filter(hasSuspectContent);
+      suspects.forEach((suspect, index) => {
+        if (index > 0) lines.push("", "----------", "");
+        lines.push(formatSuspectPlain(suspect), "");
+      });
+
+      const vehicle = (snap.vehicle || "").trim();
+      if (vehicle) lines.push("Vehicle Details:", vehicle, "");
+
+      if ((snap.evidence || []).length) {
+        lines.push("Evidence:", ...snap.evidence.map((item) => `- ${item.text}`), "");
+      }
+
+      const advanced = snap.reportStyle === "advanced";
+      const report = deltaToPlain(advanced ? snap.advancedDelta || {} : snap.reportDelta || {});
+      if (report) {
+        if (advanced) lines.push(report, "");
+        else lines.push("REPORT:", report, "");
+      }
+
+      const { officerDepartment, officerRank, officerName } = loadSettings();
+      lines.push("Signed,", ...formatSignoffLines(officerName, officerRank, officerDepartment));
+      return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    }
+
+    async function copyText(plain) {
+      if (!plain) {
+        showToast("Nothing to copy yet");
+        return;
+      }
+      const canUseClipboardApi = window.isSecureContext && navigator.clipboard;
+      try {
+        if (canUseClipboardApi && typeof navigator.clipboard.writeText === "function") {
+          await navigator.clipboard.writeText(plain);
+          showToast("Copied to clipboard");
+          return;
+        }
+      } catch {
+        // file:// and some browsers need the sync fallback
+      }
+      if (copyPlainFallback(plain)) showToast("Copied to clipboard");
+      else showToast("Copy failed — select and copy manually");
+    }
+
+    function renderSavedReports() {
+      const query = (document.getElementById("savedSearch")?.value || "").trim().toLowerCase();
+      const all = loadSavedReports().sort((a, b) =>
+        (b.updatedAt || "").localeCompare(a.updatedAt || "")
+      );
+      const list = all.filter((record) => savedReportMatches(record, query));
+      const listEl = document.getElementById("savedList");
+      const emptyEl = document.getElementById("savedEmpty");
+      const countEl = document.getElementById("savedCount");
+      listEl.innerHTML = "";
+      emptyEl.hidden = list.length > 0;
+      if (!all.length) {
+        emptyEl.textContent = "No saved reports yet. Fill in an incident report and choose Save report.";
+      } else if (!list.length) {
+        emptyEl.textContent = "No reports match that search.";
+      }
+      countEl.textContent = all.length
+        ? query
+          ? `${list.length} of ${all.length} saved`
+          : `${all.length} saved`
+        : "";
+
+      for (const record of list) {
+        const card = document.createElement("article");
+        card.className = "saved-card";
+        const parties = (record.suspects || []).map((s) => s.name).filter(Boolean).join(", ");
+        const when = record.updatedAt ? formatSavedStamp(record.updatedAt) : "";
+        card.innerHTML = `
+          <div class="saved-card-main">
+            <h3></h3>
+            <p class="saved-meta"></p>
+            <p class="saved-sub"></p>
+          </div>
+          <div class="saved-card-actions">
+            <button type="button" class="btn-primary btn-small open-btn">Open</button>
+            <button type="button" class="btn-ghost btn-small copy-btn">Copy</button>
+            <button type="button" class="btn-danger delete-btn">Delete</button>
+          </div>
+        `;
+        card.querySelector("h3").textContent = reportTitle(record);
+        const metaBits = [record.date, record.time, record.location].filter(Boolean);
+        card.querySelector(".saved-meta").textContent = metaBits.join(" · ") || "No date or location";
+        const sub = [];
+        if (parties) sub.push(parties);
+        if (when) sub.push(`Saved ${when}`);
+        card.querySelector(".saved-sub").textContent = sub.join(" · ") || "No involved parties listed";
+        card.querySelector(".open-btn").addEventListener("click", () => openSavedReport(record.id));
+        card.querySelector(".copy-btn").addEventListener("click", () => copyText(snapshotPlain(record)));
+        card.querySelector(".delete-btn").addEventListener("click", () => deleteSavedReport(record.id));
+        listEl.appendChild(card);
+      }
+    }
+
+    function startNewReport() {
+      const snap = snapshotIncident();
+      if (hasReportContent(snap) && !confirm("Start a new report? This clears the form.")) return;
+      resetIncidentForm();
+      showPage("report");
     }
 
     function saveOfficerSettings() {
@@ -4162,6 +3492,25 @@
       }
     });
     document.getElementById("copyBtn").addEventListener("click", copyReport);
+    document.getElementById("saveReportBtn").addEventListener("click", openSaveDialog);
+    document.getElementById("saveDialogCancel").addEventListener("click", closeSaveDialog);
+    document.getElementById("saveDialogConfirm").addEventListener("click", saveCurrentReport);
+    document.getElementById("reportNumberInput").addEventListener("input", updateSaveDialogPreview);
+    document.getElementById("reportNumberInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        saveCurrentReport();
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeSaveDialog();
+      }
+    });
+    document.getElementById("saveDialog").addEventListener("click", (e) => {
+      if (e.target.id === "saveDialog") closeSaveDialog();
+    });
+    document.getElementById("savedSearch").addEventListener("input", renderSavedReports);
+    document.getElementById("newReportBtn").addEventListener("click", startNewReport);
     document.getElementById("updateTimeBtn").addEventListener("click", fillTime);
     document.getElementById("clearBtn").addEventListener("click", clearForm);
     document.getElementById("settingsBtn").addEventListener("click", () => showPage("settings"));
@@ -4199,10 +3548,15 @@
     applyOfficerName();
     applyReportStyle(loadSettings().reportStyle, { syncFromSimple: false });
     renderEvidence();
+    updateSaveButtonLabel();
   
     document.getElementById("sideReportLink").addEventListener("click", (e) => {
       e.preventDefault();
       showPage("report");
+    });
+    document.getElementById("sideSavedLink").addEventListener("click", (e) => {
+      e.preventDefault();
+      showPage("saved");
     });
     document.getElementById("sideFtoLink").addEventListener("click", (e) => {
       e.preventDefault();
@@ -4217,6 +3571,7 @@
     showPage = function(name) {
       _origShowPage(name);
       document.getElementById("sideReportLink").classList.toggle("active", name === "report");
+      document.getElementById("sideSavedLink").classList.toggle("active", name === "saved");
       document.getElementById("sideFtoLink").classList.toggle("active", name === "fto");
       document.getElementById("sideSettingsLink").classList.toggle("active", name === "settings");
     };
