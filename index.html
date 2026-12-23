@@ -997,6 +997,54 @@
     }
     .evidence-add input { flex: 1; }
 
+    .charge-add { align-items: flex-start; }
+    .charge-input-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+    .charge-input-wrap input { width: 100%; }
+    .charge-suggest {
+      position: absolute;
+      z-index: 20;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      margin: 0;
+      padding: 4px;
+      list-style: none;
+      background: #151c28;
+      border: 1px solid #2e3a4d;
+      border-radius: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+    .charge-suggest[hidden] { display: none; }
+    .charge-suggest button {
+      width: 100%;
+      text-align: left;
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font: inherit;
+    }
+    .charge-suggest button:hover,
+    .charge-suggest button.is-active {
+      background: var(--accent-soft);
+    }
+    .charge-suggest .charge-meta {
+      display: block;
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
     .evidence-list {
       list-style: none;
       margin: 10px 0 0;
@@ -1092,6 +1140,31 @@
     .evidence-item .chip-remove:hover {
       color: var(--danger);
       background: rgba(214, 90, 90, 0.12);
+    }
+
+    .charges-list { max-height: 220px; }
+    .charge-qty {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .charge-qty button {
+      appearance: none;
+      border: 1px solid #2e3a4d;
+      background: #121821;
+      color: var(--text);
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      line-height: 1;
+      padding: 0;
+    }
+    .charge-qty button:hover {
+      border-color: var(--accent-bright);
+      color: var(--accent-bright);
     }
 
     .evidence-item .chip-edit:hover {
@@ -2109,6 +2182,21 @@
           <button type="button" class="btn-primary" id="saveSettingsBtn">Save</button>
         </div>
       </div>
+
+      <div class="settings-card" style="margin-top: 16px;">
+        <div class="field">
+          <label for="chargeImportInput">Charge list</label>
+          <p class="hint" id="chargeCatalogStatus">No charges loaded yet. Import the penal code after a portal roster sync.</p>
+          <p class="hint">The handbook cannot read the portal charge list directly. Import a JSON file from the last sync, or a list of charge names. Suggestions use this saved list.</p>
+        </div>
+        <div class="field">
+          <input type="file" id="chargeImportInput" accept=".json,.txt,application/json,text/plain" />
+        </div>
+        <div class="settings-actions">
+          <button type="button" class="btn-ghost" id="reloadChargeCatalogBtn">Reload site list</button>
+          <button type="button" class="btn-ghost" id="clearChargeCatalogBtn">Clear imported list</button>
+        </div>
+      </div>
     </div>
   
       </div>
@@ -2133,15 +2221,31 @@
     </div>
   </div>
 
+  <div class="save-dialog" id="confirmDialog" hidden>
+    <div class="save-dialog-card" role="dialog" aria-modal="true" aria-labelledby="confirmDialogTitle">
+      <h2 id="confirmDialogTitle">Are you sure?</h2>
+      <p class="hint" id="confirmDialogMessage"></p>
+      <div class="save-dialog-actions">
+        <button type="button" class="btn-ghost" id="confirmDialogCancel">Cancel</button>
+        <button type="button" class="btn-primary" id="confirmDialogOk">Yes</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
   <script>
     // ---- Incident report ----
 
     const STORAGE_KEY = "incidentReportSettings";
     const REPORTS_KEY = "savedIncidentReports";
+    const CHARGE_CATALOG_KEY = "incidentChargeCatalog";
+    let chargeCatalog = [];
+    let chargeCatalogMeta = { updatedAt: null, source: "" };
     let lastReportTool = "report";
     let currentReportId = null;
     let currentReportNumber = "";
+    let reportDirty = false;
+    let confirmResolver = null;
 
     const dateEl = document.getElementById("date");
     const timeEl = document.getElementById("time");
@@ -2486,6 +2590,7 @@
       if (name === "settings") {
         applyOfficerName();
         applyFtoSignoff();
+        renderChargeCatalogStatus();
         officerNameEl.focus();
       }
       if (name === "fto") {
@@ -2574,43 +2679,272 @@
     const FOLDER_ICON = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h3.2c.4 0 .8.16 1.1.44L11.6 6.7c.3.28.7.44 1.1.44H18a2.5 2.5 0 0 1 2.5 2.5v7.8A2.5 2.5 0 0 1 18 19.5H6A2.5 2.5 0 0 1 3.5 17V7.5Z" fill="currentColor"/></svg>`;
     const BADGE_ICON = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5 14.4 7.4l5.4.8-3.9 3.8.9 5.4L12 15.2l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8L12 2.5Z" fill="currentColor"/></svg>`;
 
+    function isNaCharge(name) {
+      return /^n\/?a$/i.test(String(name || "").trim());
+    }
+
+    function parseCharge(text) {
+      const raw = String(text || "").trim();
+      const match = raw.match(/^(\d+)\s*[x×]\s+(.+)$/i);
+      if (match) {
+        return { count: Math.max(1, parseInt(match[1], 10) || 1), name: match[2].trim() };
+      }
+      return { count: 1, name: raw };
+    }
+
+    function formatCharge(count, name) {
+      if (isNaCharge(name)) return String(name).trim();
+      return `${count}x ${name}`;
+    }
+
+    function canonicalChargeName(name) {
+      const key = String(name || "").trim().toLowerCase();
+      const found = chargeCatalog.find((charge) => charge.name.toLowerCase() === key);
+      return found ? found.name : String(name || "").trim();
+    }
+
+    function normalizeChargeList(data) {
+      const list = Array.isArray(data) ? data : data?.charges;
+      if (!Array.isArray(list)) return [];
+      const seen = new Set();
+      const out = [];
+      for (const item of list) {
+        const name = (typeof item === "string" ? item : item?.name || "").replace(/\s+/g, " ").trim();
+        if (!name) continue;
+        const key = name.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({
+          name,
+          category: typeof item === "object" && item ? String(item.category || "") : "",
+          classification: typeof item === "object" && item ? String(item.classification || "") : "",
+        });
+      }
+      return out.sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    function renderChargeCatalogStatus() {
+      const status = document.getElementById("chargeCatalogStatus");
+      if (!status) return;
+      if (!chargeCatalog.length) {
+        status.textContent = "No charges loaded yet. Import the penal code after a portal roster sync.";
+        return;
+      }
+      const when = chargeCatalogMeta.updatedAt ? ` Updated ${chargeCatalogMeta.updatedAt}.` : "";
+      const source = chargeCatalogMeta.source ? ` Source: ${chargeCatalogMeta.source}.` : "";
+      status.textContent = `${chargeCatalog.length} charges ready for suggestions.${when}${source}`;
+    }
+
+    function saveChargeCatalog(charges, meta = {}) {
+      chargeCatalog = charges;
+      chargeCatalogMeta = {
+        updatedAt: meta.updatedAt || new Date().toISOString(),
+        source: meta.source || "Imported list",
+      };
+      localStorage.setItem(CHARGE_CATALOG_KEY, JSON.stringify({
+        charges: chargeCatalog,
+        updatedAt: chargeCatalogMeta.updatedAt,
+        source: chargeCatalogMeta.source,
+      }));
+      renderChargeCatalogStatus();
+    }
+
+    async function loadChargeCatalog({ preferSiteFile = false } = {}) {
+      if (!preferSiteFile) {
+        try {
+          const imported = JSON.parse(localStorage.getItem(CHARGE_CATALOG_KEY) || "null");
+          const charges = normalizeChargeList(imported);
+          if (charges.length) {
+            chargeCatalog = charges;
+            chargeCatalogMeta = {
+              updatedAt: imported.updatedAt || null,
+              source: imported.source || "Imported list",
+            };
+            renderChargeCatalogStatus();
+            return;
+          }
+        } catch {
+          // Fall through to the site file.
+        }
+      }
+      try {
+        const res = await fetch("charges.json", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          chargeCatalog = normalizeChargeList(data);
+          chargeCatalogMeta = {
+            updatedAt: data.updatedAt || null,
+            source: data.source || "charges.json",
+          };
+        }
+      } catch {
+        chargeCatalog = [];
+        chargeCatalogMeta = { updatedAt: null, source: "" };
+      }
+      renderChargeCatalogStatus();
+    }
+
+    function matchingCharges(query) {
+      const q = String(query || "").trim().toLowerCase();
+      if (!q || isNaCharge(q)) return [];
+      const starts = [];
+      const contains = [];
+      for (const charge of chargeCatalog) {
+        const name = charge.name.toLowerCase();
+        if (name.startsWith(q)) starts.push(charge);
+        else if (name.includes(q)) contains.push(charge);
+      }
+      return [...starts, ...contains].slice(0, 8);
+    }
+
+    function renderChargeChip(li) {
+      const count = Number(li.dataset.count) || 1;
+      const name = li.dataset.name || "";
+      li.querySelector(".text").textContent = formatCharge(count, name);
+    }
+
+    function setChargeCount(li, count) {
+      li.dataset.count = String(Math.max(1, Math.min(99, count)));
+      renderChargeChip(li);
+    }
+
     function appendBulletItem(listEl, text, { charge = false } = {}) {
       const li = document.createElement("li");
       li.className = "evidence-item" + (charge ? " evidence-item--charge" : "");
-      li.innerHTML = `
-        <span class="chip-icon">${charge ? BADGE_ICON : FOLDER_ICON}</span>
-        <span class="text"></span>
-        <button type="button" class="chip-remove" title="Remove" aria-label="Remove">×</button>
-      `;
-      li.querySelector(".text").textContent = text;
+      if (charge) {
+        const parsed = parseCharge(text);
+        const name = canonicalChargeName(parsed.name);
+        li.dataset.name = name;
+        li.dataset.count = String(isNaCharge(name) ? 1 : parsed.count);
+        li.innerHTML = `
+          <span class="chip-icon">${BADGE_ICON}</span>
+          <span class="text"></span>
+          ${isNaCharge(name) ? "" : `
+          <span class="charge-qty">
+            <button type="button" class="charge-minus" title="Decrease" aria-label="Decrease charge count">−</button>
+            <button type="button" class="charge-plus" title="Increase" aria-label="Increase charge count">+</button>
+          </span>`}
+          <button type="button" class="chip-remove" title="Remove" aria-label="Remove">×</button>
+        `;
+        renderChargeChip(li);
+        li.querySelector(".charge-minus")?.addEventListener("click", () => {
+          setChargeCount(li, (Number(li.dataset.count) || 1) - 1);
+        });
+        li.querySelector(".charge-plus")?.addEventListener("click", () => {
+          setChargeCount(li, (Number(li.dataset.count) || 1) + 1);
+        });
+      } else {
+        li.innerHTML = `
+          <span class="chip-icon">${FOLDER_ICON}</span>
+          <span class="text"></span>
+          <button type="button" class="chip-remove" title="Remove" aria-label="Remove">×</button>
+        `;
+        li.querySelector(".text").textContent = text;
+      }
       li.querySelector(".chip-remove").addEventListener("click", () => li.remove());
       listEl.appendChild(li);
+    }
+
+    function addChargeItem(list, raw) {
+      const parsed = parseCharge(raw);
+      if (!parsed.name) return;
+      const name = canonicalChargeName(parsed.name);
+      if (!isNaCharge(name)) {
+        const existing = [...list.querySelectorAll(".evidence-item--charge")].find(
+          (li) => (li.dataset.name || "").toLowerCase() === name.toLowerCase()
+        );
+        if (existing) {
+          setChargeCount(existing, (Number(existing.dataset.count) || 1) + parsed.count);
+          return;
+        }
+      }
+      appendBulletItem(list, formatCharge(parsed.count, name), { charge: true });
     }
 
     function wireBulletList(block, { inputSel, btnSel, listSel }) {
       const input = block.querySelector(inputSel);
       const btn = block.querySelector(btnSel);
       const list = block.querySelector(listSel);
+      const suggest = block.querySelector(".charge-suggest");
 
       const isCharge = listSel.includes("charges");
+      let activeIndex = -1;
+
+      function hideSuggestions() {
+        if (!suggest) return;
+        suggest.hidden = true;
+        suggest.innerHTML = "";
+        activeIndex = -1;
+      }
+
+      function renderSuggestions() {
+        if (!isCharge || !suggest) return;
+        const matches = matchingCharges(input.value);
+        if (!matches.length) {
+          hideSuggestions();
+          return;
+        }
+        suggest.innerHTML = matches.map((charge, index) => {
+          const meta = [charge.classification, charge.category].filter(Boolean).join(" · ");
+          return `<li><button type="button" data-index="${index}" class="${index === activeIndex ? "is-active" : ""}">${escapeHtml(charge.name)}${meta ? `<span class="charge-meta">${escapeHtml(meta)}</span>` : ""}</button></li>`;
+        }).join("");
+        suggest.hidden = false;
+        suggest.querySelectorAll("button").forEach((button) => {
+          button.addEventListener("click", () => {
+            addChargeItem(list, button.childNodes[0].textContent);
+            input.value = "";
+            hideSuggestions();
+            input.focus();
+            markReportDirty();
+          });
+        });
+      }
 
       function addItem() {
-        const text = input.value.trim();
+        const highlighted = suggest && !suggest.hidden ? suggest.querySelector("button.is-active") : null;
+        const text = (highlighted ? highlighted.childNodes[0].textContent : input.value).trim();
         if (!text) {
           input.focus();
           return;
         }
-        appendBulletItem(list, text, { charge: isCharge });
+        if (isCharge) addChargeItem(list, text);
+        else appendBulletItem(list, text);
         input.value = "";
+        hideSuggestions();
         input.focus();
+        markReportDirty();
       }
 
       btn.addEventListener("click", addItem);
+      input.addEventListener("input", () => {
+        activeIndex = -1;
+        renderSuggestions();
+      });
       input.addEventListener("keydown", (e) => {
+        const buttons = suggest && !suggest.hidden ? [...suggest.querySelectorAll("button")] : [];
+        if (e.key === "ArrowDown" && buttons.length) {
+          e.preventDefault();
+          activeIndex = (activeIndex + 1) % buttons.length;
+          renderSuggestions();
+          return;
+        }
+        if (e.key === "ArrowUp" && buttons.length) {
+          e.preventDefault();
+          activeIndex = (activeIndex - 1 + buttons.length) % buttons.length;
+          renderSuggestions();
+          return;
+        }
+        if (e.key === "Escape") {
+          hideSuggestions();
+          return;
+        }
         if (e.key === "Enter") {
           e.preventDefault();
           addItem();
         }
+      });
+      input.addEventListener("blur", () => {
+        setTimeout(hideSuggestions, 120);
       });
     }
 
@@ -2640,8 +2974,11 @@
         </div>
         <div class="field">
           <label>Charges</label>
-          <div class="evidence-add">
-            <input type="text" class="suspect-charge-input" placeholder="Type a charge or N/A, then Add" autocomplete="off" />
+          <div class="evidence-add charge-add">
+            <div class="charge-input-wrap">
+              <input type="text" class="suspect-charge-input" placeholder="Start typing a charge or N/A, then Add" autocomplete="off" />
+              <ul class="charge-suggest" hidden></ul>
+            </div>
             <button type="button" class="btn-primary add-charge-btn">Add</button>
           </div>
           <ul class="evidence-list charges-list" aria-live="polite"></ul>
@@ -3094,10 +3431,42 @@
       if (pageReport.classList.contains("report-style-advanced")) {
         loadAdvancedFromSimple({ force: true });
       }
+      markReportClean();
     }
 
-    function clearForm() {
-      if (!confirm("Clear the whole form?")) return;
+    function markReportDirty() {
+      reportDirty = true;
+    }
+
+    function markReportClean() {
+      reportDirty = false;
+    }
+
+    function hasUnsavedReportChanges() {
+      return reportDirty;
+    }
+
+    function askConfirm(message, title = "Are you sure?") {
+      const dialog = document.getElementById("confirmDialog");
+      document.getElementById("confirmDialogTitle").textContent = title;
+      document.getElementById("confirmDialogMessage").textContent = message;
+      dialog.hidden = false;
+      document.getElementById("confirmDialogCancel").focus();
+      return new Promise((resolve) => {
+        confirmResolver = resolve;
+      });
+    }
+
+    function closeConfirm(result) {
+      document.getElementById("confirmDialog").hidden = true;
+      const resolve = confirmResolver;
+      confirmResolver = null;
+      if (resolve) resolve(result);
+    }
+
+    async function clearForm() {
+      const ok = await askConfirm("Are you sure you want to clear this form? Unsaved changes will be lost.");
+      if (!ok) return;
       resetIncidentForm();
     }
 
@@ -3285,6 +3654,7 @@
       currentReportNumber = reportNumber;
       persistSavedReports(list);
       if (!skipPrompt) closeSaveDialog();
+      markReportClean();
       updateSaveButtonLabel();
       showToast(skipPrompt ? "Report updated" : "Report saved");
     }
@@ -3301,12 +3671,17 @@
       (suspect.evidence || []).forEach((text) => appendBulletItem(partyEvidence, text));
     }
 
-    function openSavedReport(id) {
+    async function openSavedReport(id) {
       const record = loadSavedReports().find((r) => r.id === id);
       if (!record) {
         showToast("Report not found");
         renderSavedReports();
         return;
+      }
+
+      if (hasUnsavedReportChanges()) {
+        const ok = await askConfirm("Are you sure? Opening this report will replace unsaved changes.");
+        if (!ok) return;
       }
 
       resetIncidentForm();
@@ -3338,6 +3713,7 @@
       else advancedQuill.setText("");
       advancedTouched = !!record.advancedTouched;
       applyReportStyle(record.reportStyle || "simple", { syncFromSimple: false });
+      markReportClean();
       updateSaveButtonLabel();
       showPage("report");
       showToast("Report opened");
@@ -3461,9 +3837,11 @@
       }
     }
 
-    function startNewReport() {
-      const snap = snapshotIncident();
-      if (hasReportContent(snap) && !confirm("Start a new report? This clears the form.")) return;
+    async function startNewReport() {
+      if (hasUnsavedReportChanges() || hasReportContent(snapshotIncident())) {
+        const ok = await askConfirm("Are you sure you want to start a new report? Unsaved changes will be lost.");
+        if (!ok) return;
+      }
       resetIncidentForm();
       showPage("report");
     }
@@ -3523,7 +3901,35 @@
     });
     document.getElementById("savedSearch").addEventListener("input", renderSavedReports);
     document.getElementById("newReportBtn").addEventListener("click", startNewReport);
-    document.getElementById("updateTimeBtn").addEventListener("click", fillTime);
+    document.getElementById("updateTimeBtn").addEventListener("click", () => {
+      fillTime();
+      markReportDirty();
+    });
+    pageReport.addEventListener("input", markReportDirty);
+    pageReport.addEventListener("change", markReportDirty);
+    pageReport.addEventListener("click", (e) => {
+      if (e.target.closest(".chip-remove, .charge-minus, .charge-plus, .remove-suspect-btn, .add-charge-btn, .add-party-evidence-btn, #addEvidenceBtn, #addSuspectBtn")) {
+        markReportDirty();
+      }
+    });
+    quill.on("text-change", (_delta, _old, source) => {
+      if (source === "user") markReportDirty();
+    });
+    document.getElementById("confirmDialogCancel").addEventListener("click", () => closeConfirm(false));
+    document.getElementById("confirmDialogOk").addEventListener("click", () => closeConfirm(true));
+    document.getElementById("confirmDialog").addEventListener("click", (e) => {
+      if (e.target.id === "confirmDialog") closeConfirm(false);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !document.getElementById("confirmDialog").hidden) {
+        closeConfirm(false);
+      }
+    });
+    window.addEventListener("beforeunload", (e) => {
+      if (!hasUnsavedReportChanges()) return;
+      e.preventDefault();
+      e.returnValue = "";
+    });
     document.getElementById("clearBtn").addEventListener("click", clearForm);
     document.getElementById("settingsBtn").addEventListener("click", () => showPage("settings"));
     document.getElementById("saveSettingsBtn").addEventListener("click", saveOfficerSettings);
@@ -3545,7 +3951,10 @@
       showToast("Loaded from Simple");
     });
     advancedQuill.on("text-change", (_delta, _old, source) => {
-      if (source === "user") advancedTouched = true;
+      if (source === "user") {
+        advancedTouched = true;
+        markReportDirty();
+      }
     });
     officerDivisionEl.addEventListener("change", syncCustomDivisionField);
     [officerNameEl, officerDepartmentEl, officerRankEl].forEach((el) => {
@@ -3561,6 +3970,37 @@
     applyReportStyle(loadSettings().reportStyle, { syncFromSimple: false });
     renderEvidence();
     updateSaveButtonLabel();
+    loadChargeCatalog();
+
+    document.getElementById("chargeImportInput").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      const text = await file.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      }
+      const charges = normalizeChargeList(data);
+      if (!charges.length) {
+        showToast("No charges found in that file");
+        return;
+      }
+      saveChargeCatalog(charges, { source: file.name });
+      showToast(`Loaded ${charges.length} charges`);
+    });
+    document.getElementById("reloadChargeCatalogBtn").addEventListener("click", async () => {
+      localStorage.removeItem(CHARGE_CATALOG_KEY);
+      await loadChargeCatalog({ preferSiteFile: true });
+      showToast(chargeCatalog.length ? `Loaded ${chargeCatalog.length} charges` : "Site charge list is empty");
+    });
+    document.getElementById("clearChargeCatalogBtn").addEventListener("click", async () => {
+      localStorage.removeItem(CHARGE_CATALOG_KEY);
+      await loadChargeCatalog({ preferSiteFile: true });
+      showToast("Imported charge list cleared");
+    });
   
     document.getElementById("sideReportLink").addEventListener("click", (e) => {
       e.preventDefault();
@@ -3580,12 +4020,22 @@
     });
     // Keep sidebar link in sync with in-page settings buttons
     const _origShowPage = showPage;
-    showPage = function(name) {
+    function applyShowPage(name) {
       _origShowPage(name);
       document.getElementById("sideReportLink").classList.toggle("active", name === "report");
       document.getElementById("sideSavedLink").classList.toggle("active", name === "saved");
       document.getElementById("sideFtoLink").classList.toggle("active", name === "fto");
       document.getElementById("sideSettingsLink").classList.toggle("active", name === "settings");
+    }
+    showPage = function(name) {
+      const leavingReport = pageReport.classList.contains("active") && name !== "report";
+      if (leavingReport && hasUnsavedReportChanges()) {
+        askConfirm("Are you sure you want to leave? This report has not been saved or updated.").then((ok) => {
+          if (ok) applyShowPage(name);
+        });
+        return;
+      }
+      applyShowPage(name);
     };
 
     // ---- FTO report ----
